@@ -227,7 +227,7 @@ function fillGuests(){
 }
 // night i is bookable?
 const free=i=>i>=0&&i<D.days&&apt.avail[i]==="F";
-function minFor(a,b){let m=1;for(let i=a;i<b;i++){m=Math.max(m,apt.min[D.seasons[i]]);}return m;}
+function minFor(a,b){let m=1;const c=D.caps||{};for(let i=a;i<b;i++){const v=apt.min[D.seasons[i]];m=Math.max(m,c[i]?Math.min(v,c[i]):v);}return m;}
 function allFree(a,b){for(let i=a;i<b;i++)if(!free(i))return false;return true;}
 function monthStarts(){ // indexes of the 1st of each month in window
   const s=new Date(D.start+"T12:00:00"),out=[];

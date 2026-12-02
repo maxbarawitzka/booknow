@@ -11,7 +11,7 @@ Uso:
 Regole (come nel planner):
   - stagione di ogni notte: periodo speciale se presente, altrimenti stagione base (PARAMETRI)
   - tariffa notte per notte; pulizie finali aggiunte una volta
-  - soggiorno minimo: quello della stagione piu' alta toccata (Bassa/Media vuote = vale Alta)
+  - soggiorno minimo: quello della notte piu' restrittiva; nei periodi speciali con "Sogg. minimo max" (PERIODI SPECIALI, col. G) il minimo della notte non supera il tetto
   - RICHIESTE: Confermata = occupato, In attesa (opzione) = occupato; Rifiutata/Annullata ignorate
   - CHIUSURE: 'Tutti' o nome appartamento, notti incluse
 """
@@ -103,8 +103,9 @@ def read_planner(path):
     specials = []
     for row in ws.iter_rows(min_row=4, values_only=True):
         a, b, ev, s = d(row[1]), d(row[2]), row[3], row[4]
+        cap = row[6] if len(row) > 6 and isinstance(row[6], (int, float)) and row[6] > 0 else None
         if a and b and s in RANK:
-            specials.append((a, b, s, ev))
+            specials.append((a, b, s, ev, int(cap) if cap else None))
 
     # --- chiusure
     ws = wb["CHIUSURE"]
@@ -127,7 +128,7 @@ def read_planner(path):
 
 
 def season_of(day, base, specials):
-    for a, b, s, ev in specials:
+    for a, b, s, ev, cap in specials:
         if a <= day <= b:
             return s, ev
     cur = base[0][2]
@@ -139,12 +140,15 @@ def season_of(day, base, specials):
 
 def build(apts, base, specials, closures, stays, booking_busy, today):
     days = [today + dt.timedelta(i) for i in range(WINDOW_DAYS)]
-    seasons, events = [], {}
+    seasons, events, caps = [], {}, {}
     for i, day in enumerate(days):
         s, ev = season_of(day, base, specials)
         seasons.append(CODE[s])
         if ev:
             events[str(i)] = ev
+        for a, b, _s, _ev, cap in specials:
+            if cap and a <= day <= b:
+                caps[str(i)] = cap
 
     # stato per notte: F libero, O occupato (diretto/opzione), X occupato da portale, C chiuso
     avail, ical_blocks, da_verificare = {}, {}, {}
@@ -185,6 +189,7 @@ def build(apts, base, specials, closures, stays, booking_busy, today):
         "whatsapp": "393487100832",
         "tax": TOURIST_TAX,
         "seasons": "".join(seasons),
+        "caps": caps,
         "events": events,
         "apartments": [
             {k: apts[n][k] for k in ("name", "guests", "rates", "cleaning", "min", "hours")}
