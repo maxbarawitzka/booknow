@@ -2,20 +2,21 @@
  "appartamenti": {
   "AltaMarea": {
    "chiuse": [
-    "2026-12-03",
+    "2026-12-04",
     "2028-01-01",
     "2028-01-02",
     "2028-01-03",
     "2028-01-04",
     "2028-01-05",
     "2028-01-06",
-    "2028-01-07"
+    "2028-01-07",
+    "2028-01-08"
    ],
    "errori": [],
    "per_portale": {
     "airbnb": {
      "chiuse": [
-      "2026-12-03"
+      "2026-12-04"
      ],
      "prenotate": []
     },
@@ -27,7 +28,8 @@
       "2028-01-04",
       "2028-01-05",
       "2028-01-06",
-      "2028-01-07"
+      "2028-01-07",
+      "2028-01-08"
      ],
      "prenotate": []
     }
@@ -36,20 +38,21 @@
   },
   "BassaMarea": {
    "chiuse": [
-    "2026-12-03",
+    "2026-12-04",
     "2028-01-01",
     "2028-01-02",
     "2028-01-03",
     "2028-01-04",
     "2028-01-05",
     "2028-01-06",
-    "2028-01-07"
+    "2028-01-07",
+    "2028-01-08"
    ],
    "errori": [],
    "per_portale": {
     "airbnb": {
      "chiuse": [
-      "2026-12-03"
+      "2026-12-04"
      ],
      "prenotate": []
     },
@@ -61,7 +64,8 @@
       "2028-01-04",
       "2028-01-05",
       "2028-01-06",
-      "2028-01-07"
+      "2028-01-07",
+      "2028-01-08"
      ],
      "prenotate": []
     }
@@ -81,7 +85,7 @@
    "prenotate": []
   }
  },
- "generato": "2026-12-03T11:08:42+00:00",
+ "generato": "2026-12-04T04:19:35+00:00",
  "nota": "Solo date. Nessun dato degli ospiti: il testo di SUMMARY e DESCRIPTION non viene mai scritto. La divisione 'prenotate'/'chiuse' viene dall'etichetta dell'evento e oggi non e' affidabile: Booking e Airbnb usano la stessa dicitura per notti vendute e notti chiuse dall'host. Per questo export_booknow.py tratta come occupate ENTRAMBE: ogni notte segnalata da un portale chiude anche la vendita diretta (decisione del 15/11/2026).",
  "orizzonte_giorni": 400
 }
