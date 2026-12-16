@@ -63,6 +63,11 @@
   "BassaMarea": {
    "chiuse": [
     "2026-12-16",
+    "2027-05-28",
+    "2027-05-29",
+    "2027-05-30",
+    "2027-05-31",
+    "2027-06-01",
     "2028-01-01",
     "2028-01-02",
     "2028-01-03",
@@ -94,6 +99,11 @@
     },
     "booking": {
      "chiuse": [
+      "2027-05-28",
+      "2027-05-29",
+      "2027-05-30",
+      "2027-05-31",
+      "2027-06-01",
       "2028-01-01",
       "2028-01-02",
       "2028-01-03",
@@ -133,7 +143,7 @@
    "prenotate": []
   }
  },
- "generato": "2026-12-16T08:35:59+00:00",
+ "generato": "2026-12-16T19:27:58+00:00",
  "nota": "Solo date. Nessun dato degli ospiti: il testo di SUMMARY e DESCRIPTION non viene mai scritto. La divisione 'prenotate'/'chiuse' viene dall'etichetta dell'evento e oggi non e' affidabile: Booking e Airbnb usano la stessa dicitura per notti vendute e notti chiuse dall'host. Per questo export_booknow.py tratta come occupate ENTRAMBE: ogni notte segnalata da un portale chiude anche la vendita diretta (decisione del 15/11/2026).",
  "orizzonte_giorni": 400
 }
