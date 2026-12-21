@@ -136,6 +136,13 @@ input,select{font-size:16px!important}
  </section>
 </main>
 
+<dialog id="dlg" class="modal modal-bottom sm:modal-middle">
+ <div class="modal-box max-w-2xl p-0 bg-base-200">
+  <div id="dbody"></div>
+  <div class="p-4 flex justify-end"><form method="dialog"><button class="btn btn-primary btn-wide">Chiudi</button></form></div>
+ </div>
+ <form method="dialog" class="modal-backdrop"><button>chiudi</button></form>
+</dialog>
 <nav class="dock bg-primary text-primary-content" id="nav" hidden>
  <button data-v="oggi" aria-label="Prossimi giorni"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12l9-8 9 8"/><path d="M5 10v10h14V10"/></svg><span class="dock-label">Oggi</span></button>
  <button data-v="calendario" aria-label="Calendario"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span class="dock-label">Calendario</span></button>
@@ -169,8 +176,10 @@ const when=s=>{const n=daysTo(s);return n===0?'oggi':n===1?'domani':n>1?'tra '+n
 
 const S={apts:[],req:[],lav:{},users:[],meta:null,role:null,user:null};
 let P=(()=>{try{return +localStorage.getItem('lm-periodo')||14}catch(e){return 14}})();
+S.ass={};S.ops=null;
 let off=0,filt='attive',unsubs=[];
 const isAdmin=()=>S.role==='admin';
+const canAssign=isAdmin;let saveAss=null;
 
 /* ---------- calcoli ---------- */
 function cell(ap,d){
@@ -189,7 +198,8 @@ function tasks(){
  const out=[],c=conf();
  for(const r of c){
   const same=c.some(x=>x.appartamento===r.appartamento&&x.checkout===r.checkin);
-  out.push({k:r.id+'-out',d:r.checkout,t:'out',a:'Check-out e lavanderia',r});
+  out.push({k:r.id+'-out',d:r.checkout,t:'out',a:'Check-out',r});
+  out.push({k:r.id+'-lav',d:r.checkout,t:'lav',a:'Lavanderia',r});
   out.push({k:r.id+'-prep',d:ymd(add(pd(r.checkin),same?0:-1)),t:'prep',a:'Preparazione',r,same});
   out.push({k:r.id+'-in',d:r.checkin,t:'in',a:'Check-in',r});
  }
@@ -206,19 +216,19 @@ function renderOggi(){
  const k=[[hosted,'occupati stanotte'],[ins30,'arrivi nei prossimi '+P+' giorni'],[open?Math.round(busy/open*100)+'%':'–','notti occupate nei prossimi '+P+' giorni'],[todo,'lavori da fare nei prossimi '+P+' giorni']];
  if(isAdmin())k.push([wait.length,'richieste in attesa']);
  $('kpis').innerHTML=k.map(([v,l])=>`<div class="card bg-base-100"><div class="card-body p-4 gap-0"><div class="text-3xl font-light">${esc(v)}</div><div class="text-sm opacity-70">${esc(l)}</div></div></div>`).join('');
- const tk=tasks().filter(x=>x.t!=='prep'&&x.d>=T&&daysTo(x.d)<P);
+ const tk=tasks().filter(x=>(x.t==='in'||x.t==='out')&&x.d>=T&&daysTo(x.d)<P);
  $('dtitle').textContent='Arrivi e partenze, prossimi '+P+' giorni';
  $('per').innerHTML=[7,14,30].map(n=>`<button role="tab" class="tab ${P===n?'tab-active':''}" data-p="${n}" aria-selected="${P===n}">${n} giorni</button>`).join('');
  const by={};tk.forEach(x=>(by[x.d]??=[]).push(x));
  const ds=Object.keys(by).sort();
- $('days').innerHTML=ds.length?ds.map(d=>`<div class="card bg-base-100 ${d===T?'ring-2 ring-accent':''}"><div class="card-body p-4"><div class="font-bold">${esc(fd(pd(d)))} <span class="font-normal opacity-60">${esc(when(d))}</span></div>${by[d].map(x=>`<div class="flex flex-wrap items-center gap-2"><span class="badge ${x.t==='in'?'badge-accent':'badge-primary'}">${x.t==='in'?'Check-in':'Check-out'}</span><b>${esc(x.r.appartamento)}</b><span>${esc(x.r.nome)} · ${esc(x.r.ospiti)} ospiti</span><span class="opacity-60 text-sm">${esc(hours(x.r.appartamento,x.t))}</span></div>`).join('')}</div></div>`).join(''):'<div class="card bg-base-100"><div class="card-body p-5 opacity-70">Nessun arrivo o partenza nel periodo.</div></div>';
+ $('days').innerHTML=ds.length?ds.map(d=>`<div class="card bg-base-100 ${d===T?'ring-2 ring-accent':''}"><div class="card-body p-4"><div class="font-bold">${esc(fd(pd(d)))} <span class="font-normal opacity-60">${esc(when(d))}</span></div>${by[d].map(x=>`<div class="flex flex-wrap items-center gap-2 cursor-pointer rounded-lg hover:bg-base-200 py-1" data-r="${esc(x.r.id)}" tabindex="0" role="button"><span class="badge ${x.t==='in'?'badge-accent':'badge-primary'}">${x.t==='in'?'Check-in':'Check-out'}</span><b>${esc(x.r.appartamento)}</b><span>${esc(x.r.nome)} · ${esc(x.r.ospiti)} ospiti</span><span class="opacity-60 text-sm">${esc(hours(x.r.appartamento,x.t))}</span><span class="text-sm ${S.ass[x.k]?.operatore?'':'text-warning'}">· ${esc(S.ass[x.k]?.operatore||'da assegnare')}</span></div>`).join('')}</div></div>`).join(''):'<div class="card bg-base-100"><div class="card-body p-5 opacity-70">Nessun arrivo o partenza nel periodo.</div></div>';
  const nx=c.filter(r=>r.checkin>=T).sort((a,b)=>a.checkin.localeCompare(b.checkin)).slice(0,4);
  $('next').innerHTML=nx.length?nx.map(card).join(''):'<div class="opacity-70">Nessun arrivo in programma.</div>';
 }
 
-function card(r){
+function card(r,full){
  const tel=String(r.telefono||'').replace(/[^\d+]/g,'').replace(/^\+/,'');
- return `<div class="card bg-base-100"><div class="card-body p-4 gap-2">
+ return `<div class="card bg-base-100 ${full?'':'cursor-pointer hover:ring-2 hover:ring-secondary'}" ${full?'':`data-r="${esc(r.id)}" tabindex="0" role="button" aria-label="Apri prenotazione ${esc(r.id)}"`}><div class="card-body p-4 gap-2">
  <div class="flex flex-wrap items-center gap-2"><h3 class="card-title text-lg">${esc(r.appartamento)}</h3>${chanBadge(r.canale)}${isAdmin()?stBadge(r.stato):''}<span class="ml-auto opacity-60 text-sm">#${esc(r.id)}</span></div>
  <div class="text-lg font-semibold">${esc(fd(pd(r.checkin)))} → ${esc(fd(pd(r.checkout)))}</div>
  <div class="opacity-80">${esc(r.notti)} notti · ${esc(r.nome)} · ${esc(r.ospiti)} ospiti${r.bambini?' ('+esc(r.bambini)+' bambini)':''}</div>
@@ -255,12 +265,14 @@ function renderPlan(){
  const tk=tasks().filter(x=>x.d>=ymd(add(today,-3)));
  const by={};tk.forEach(x=>(by[x.d]??=[]).push(x));
  const ds=Object.keys(by).sort();
- const col={out:'badge-primary',prep:'badge-info',in:'badge-accent'};
+ const col={out:'badge-primary',lav:'badge-secondary',prep:'badge-info',in:'badge-accent'};
  $('plist').innerHTML=ds.length?ds.map(d=>`<div class="card bg-base-100"><div class="card-body p-4 gap-3"><div class="font-bold">${esc(fd(pd(d)))} <span class="font-normal opacity-60">${esc(when(d))}</span></div>${by[d].map(x=>{const l=S.lav[x.k]||{};return `<div class="flex flex-wrap items-center gap-2 border-t border-base-300 pt-2">
   <label class="flex items-center gap-2 cursor-pointer min-h-11"><input type="checkbox" class="checkbox checkbox-success" data-k="${esc(x.k)}" ${l.fatto?'checked':''} aria-label="Fatto"><span class="badge ${col[x.t]}">${esc(x.a)}</span></label>
   <b>${esc(x.r.appartamento)}</b>
   <span class="opacity-80">${x.t==='out'?esc(x.r.nome)+' parte':x.t==='in'?esc(x.r.nome)+' arriva, '+esc(x.r.ospiti)+' ospiti':'per '+esc(x.r.nome)+', '+esc(x.r.ospiti)+' ospiti'}</span>
-  <span class="opacity-60 text-sm">${x.t==='prep'?(x.same?'cambio in giornata':''):esc(hours(x.r.appartamento,x.t))}</span>
+  <span class="opacity-60 text-sm">${x.t==='prep'?(x.same?'cambio in giornata':''):x.t==='lav'?'':esc(hours(x.r.appartamento,x.t))}</span>
+  <span class="text-sm ${S.ass[x.k]?.operatore?'':'text-warning'}">${esc(S.ass[x.k]?.operatore||'da assegnare')}</span>
+  <button class="btn btn-xs btn-ghost" data-r="${esc(x.r.id)}">Apri</button>
   <label class="ml-auto flex items-center gap-1 text-sm">Ore <input type="number" min="0" step="0.25" class="input input-sm w-20" data-h="${esc(x.k)}" value="${esc(l.ore??'')}"></label>
   ${l.operatore?`<span class="text-sm opacity-60 w-full">${l.fatto?'Fatto':'Aggiornato'} da ${esc(l.operatore)}</span>`:''}
  </div>`}).join('')}</div></div>`).join(''):'<div class="card bg-base-100"><div class="card-body p-5 opacity-70">Nessuna attività in programma.</div></div>';
@@ -270,6 +282,23 @@ function renderAdmin(){
  if(!isAdmin())return;
  $('ulist').innerHTML=S.users.length?S.users.map(u=>`<div class="flex flex-wrap items-center gap-2"><span class="grow">${esc(u.id)}</span><span class="badge ${u.ruolo==='admin'?'badge-primary':'badge-info'}">${u.ruolo==='admin'?'Amministratore':'Staff'}</span>${u.id===S.user.email.toLowerCase()?'<span class="text-sm opacity-60">tu</span>':`<button class="btn btn-sm btn-ghost" data-del="${esc(u.id)}">Rimuovi</button>`}</div>`).join(''):'<span class="opacity-70">Nessun utente.</span>';
 }
+
+
+/* ---------- scheda prenotazione e assegnazioni ---------- */
+const OPS_DEF=['Viktorya','Valentyna','Arianna','Massimiliano'];
+const ops=()=>S.ops?.length?S.ops:OPS_DEF;
+function openDetail(id){
+ const r=S.req.find(x=>String(x.id)===String(id));if(!r)return;
+ const tk=tasks().filter(x=>String(x.r.id)===String(id));
+ const col={out:'badge-primary',lav:'badge-secondary',prep:'badge-info',in:'badge-accent'};
+ $('dbody').innerHTML=card(r,true)+`<div class="card bg-base-100 mt-3"><div class="card-body p-4 gap-3"><h3 class="font-bold text-lg">Chi se ne occupa</h3>${tk.map(x=>{const a=S.ass[x.k]?.operatore||'';const l=S.lav[x.k]||{};return `<div class="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-2 items-center border-t border-base-300 pt-3"><div><span class="badge ${col[x.t]}">${esc(x.a)}</span><div class="text-sm mt-1">${esc(fd(pd(x.d)))} <span class="opacity-60">${x.t==='out'||x.t==='in'?esc(hours(x.r.appartamento,x.t)):x.t==='prep'&&x.same?'cambio in giornata':''}</span></div>${l.fatto?'<div class="text-sm text-success">Fatto'+(l.ore?' · '+esc(l.ore)+' h':'')+'</div>':''}</div>${canAssign()?`<select class="select w-full" data-as="${esc(x.k)}" aria-label="Operatore per ${esc(x.a)}"><option value="">da assegnare</option>${[...new Set([...ops(),a].filter(Boolean))].map(o=>`<option ${o===a?'selected':''}>${esc(o)}</option>`).join('')}</select>`:`<b>${esc(a||'da assegnare')}</b>`}</div>`}).join('')}<p id="asmsg" class="text-sm opacity-70"></p></div></div>`;
+ $('dlg').showModal();
+}
+document.addEventListener('click',e=>{const t=e.target.closest('[data-r]');if(t&&(t.tagName==='BUTTON'||!e.target.closest('a,button,select,input,summary,label'))){openDetail(t.dataset.r)}});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'){const t=e.target.closest('[data-r]');if(t&&t===e.target)openDetail(t.dataset.r)}});
+$('dbody').addEventListener('change',async e=>{const s=e.target.closest('[data-as]');if(!s)return;
+ const x=tasks().find(t=>t.k===s.dataset.as);if(!x)return;
+ try{await saveAss(x,s.value);$('asmsg').textContent='Salvato.'}catch(err){$('asmsg').textContent='Non salvato: '+(err.code||err.message)}});
 
 function render(){renderOggi();renderCal();renderReq();renderPlan();renderAdmin()}
 
@@ -292,7 +321,8 @@ $('filt').onclick=e=>{const b=e.target.closest('button');if(b){filt=b.dataset.f;
 $('grid').addEventListener('click',e=>{
  const td=e.target.closest('td.c');if(!td)return;
  const ap=S.apts.find(a=>a.name===td.dataset.a);const d=pd(td.dataset.d);const c=cell(ap,d);
- $('cinfo').innerHTML=c.r?card(c.r):`<div class="card bg-base-100"><div class="card-body p-4"><b>${esc(ap.name)} · ${esc(fd(d))}</b><span class="opacity-80">${c.cls==='C'?'Chiuso':c.cls==='O'?'Occupato su un portale ma non presente nel planner: da verificare in extranet.':'Libero'}</span></div></div>`;
+ if(c.r){$('cinfo').innerHTML='';openDetail(c.r.id);return}
+ $('cinfo').innerHTML=`<div class="card bg-base-100"><div class="card-body p-4"><b>${esc(ap.name)} · ${esc(fd(d))}</b><span class="opacity-80">${c.cls==='C'?'Chiuso':c.cls==='O'?'Occupato su un portale ma non presente nel planner: da verificare in extranet.':'Libero'}</span></div></div>`;
 });
 
 /* ---------- Firebase ---------- */
@@ -312,6 +342,7 @@ if(!configured){
   catch(e){if(/popup/.test(e.code||''))await signInWithRedirect(auth,prov);else $('lerr').textContent='Accesso non riuscito: '+(e.code||e.message)}
  };
 
+ saveAss=(x,op)=>setDoc(doc(db,'assegnazioni',x.k),{operatore:op,data:x.d,appartamento:x.r.appartamento,attivita:x.a,prenotazione:x.r.id,aggiornato:serverTimestamp()});
  const lavSave=async(k,patch)=>{
   const x=tasks().find(t=>t.k===k);if(!x)return;
   const cur=S.lav[k]||{};
@@ -355,7 +386,7 @@ if(!configured){
 
  onAuthStateChanged(auth,async u=>{
   unsubs.forEach(f=>f());unsubs=[];
-  S.user=u;S.role=null;S.req=[];S.apts=[];S.lav={};
+  S.user=u;S.role=null;S.req=[];S.apts=[];S.lav={};S.ass={};
   $('nav').hidden=true;
   if(!u){$('upd').textContent='';$('who').textContent='';$('v-login').hidden=false;route();return}
   $('who').innerHTML=esc(u.email)+' · <button id="out" class="underline">Esci</button>';
@@ -369,6 +400,8 @@ if(!configured){
   const on=(c,fn)=>unsubs.push(onSnapshot(collection(db,c),s=>{fn(s.docs);render()},e=>{$('upd').textContent='Errore nel leggere '+c+': '+e.code}));
   on('apts',d=>{S.apts=d.map(x=>x.data()).sort((a,b)=>(a.ordine??9)-(b.ordine??9))});
   on('lavori',d=>{S.lav=Object.fromEntries(d.map(x=>[x.id,x.data()]))});
+  on('assegnazioni',d=>{S.ass=Object.fromEntries(d.map(x=>[x.id,x.data()]))});
+  unsubs.push(onSnapshot(doc(db,'meta','operatori'),s=>{S.ops=s.exists()?s.data().nomi:null;render()},()=>{}));
   if(r==='admin'){
    on('richieste',d=>{S.req=d.map(x=>x.data())});
    on('staff',d=>{S.staffIds=d.map(x=>x.id)});

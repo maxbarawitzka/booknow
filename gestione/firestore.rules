@@ -40,6 +40,10 @@ service cloud.firestore {
       allow read: if staff();
       allow write: if admin();
     }
+    match /assegnazioni/{id} {
+      allow read: if staff();
+      allow write: if admin();
+    }
     match /lavori/{id} {
       allow read: if staff();
       allow create, update: if staff()
