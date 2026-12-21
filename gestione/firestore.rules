@@ -4,6 +4,7 @@ rules_version = '2';
 // Ruoli: un documento ruoli/{email in minuscolo} con campo ruolo = "admin", "supervisore" oppure "staff".
 // admin: vede e modifica tutto. supervisore: vede tutto, non modifica nulla. staff: vede appartamenti, arrivi/partenze (senza importi e telefoni)
 // e il piano lavoro; può segnare i lavori fatti e le ore.
+// operazioni: coda delle operazioni manuali, creata dall'amministratore ed eseguita da Claude (che ne aggiorna stato ed esito).
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -52,6 +53,18 @@ service cloud.firestore {
       allow create, update: if operativo()
         && request.resource.data.keys().hasOnly(['data', 'appartamento', 'attivita', 'prenotazione', 'fatto', 'ore', 'operatore', 'email', 'aggiornato'])
         && request.resource.data.email == email();
+      allow delete: if admin();
+    }
+    match /operazioni/{id} {
+      allow read: if vedeTutto();
+      allow create: if admin()
+        && request.resource.data.keys().hasOnly(['tipo', 'parametri', 'stato', 'creato', 'da', 'esito'])
+        && request.resource.data.tipo in ['inserisci', 'sincronizza', 'piano', 'ritorno', 'nota', 'prezzi']
+        && request.resource.data.stato == 'in coda'
+        && request.resource.data.da == email();
+      allow update: if admin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['stato', 'esito', 'aggiornato'])
+        && request.resource.data.stato in ['in coda', 'in corso', 'fatta', 'errore', 'annullata'];
       allow delete: if admin();
     }
   }
