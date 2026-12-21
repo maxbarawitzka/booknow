@@ -54,7 +54,7 @@ section[hidden],[hidden]{display:none!important}
 .dock{padding-bottom:env(safe-area-inset-bottom,0px);height:calc(68px + env(safe-area-inset-bottom,0px))}
 .dock button{min-height:44px}
 .dock svg{width:24px;height:24px}
-body.staff .adm{display:none!important}
+body.staff .adm,body.sup .edit{display:none!important}
 input,select{font-size:16px!important}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -119,15 +119,15 @@ input,select{font-size:16px!important}
  <section id="v-admin" hidden>
   <div class="card bg-base-100"><div class="card-body gap-3">
    <h2 class="card-title">Utenti</h2>
-   <p class="opacity-80">Chi è in questo elenco può entrare con il proprio account Google. Lo staff non vede importi, telefoni e richieste in attesa.</p>
+   <p class="opacity-80">Chi è in questo elenco può entrare con il proprio account Google. Amministratore: vede e modifica tutto. Supervisore: vede tutto ma non modifica. Staff: vede arrivi, partenze e piano lavoro, senza importi, telefoni e richieste in attesa, e segna lavori fatti e ore.</p>
    <div id="ulist" class="grid gap-2"></div>
-   <form id="uform" class="flex flex-wrap gap-2 items-end">
+   <form id="uform" class="edit" class="flex flex-wrap gap-2 items-end">
     <label class="form-control grow"><span class="text-sm opacity-70">Email Google</span><input id="uemail" type="email" required class="input w-full" placeholder="nome@gmail.com"></label>
-    <label class="form-control"><span class="text-sm opacity-70">Ruolo</span><select id="urole" class="select"><option value="staff">Staff</option><option value="admin">Amministratore</option></select></label>
+    <label class="form-control"><span class="text-sm opacity-70">Ruolo</span><select id="urole" class="select"><option value="staff">Staff</option><option value="supervisore">Supervisore</option><option value="admin">Amministratore</option></select></label>
     <button class="btn btn-primary">Aggiungi</button>
    </form>
   </div></div>
-  <div class="card bg-base-100 mt-4"><div class="card-body gap-3">
+  <div class="card bg-base-100 mt-4 edit"><div class="card-body gap-3">
    <h2 class="card-title">Importa dal planner</h2>
    <p class="opacity-80">Carica il file <b>gestione_dati.json</b> preparato da Claude dal planner: aggiorna appartamenti, richieste e vista staff. I lavori segnati dallo staff restano.</p>
    <input id="ifile" type="file" accept="application/json,.json" class="file-input w-full">
@@ -178,8 +178,9 @@ const S={apts:[],req:[],lav:{},users:[],meta:null,role:null,user:null};
 let P=(()=>{try{return +localStorage.getItem('lm-periodo')||14}catch(e){return 14}})();
 S.ass={};S.ops=null;
 let off=0,filt='attive',unsubs=[];
-const isAdmin=()=>S.role==='admin';
-const canAssign=isAdmin;let saveAss=null;
+const isAdmin=()=>S.role==='admin'||S.role==='supervisore';
+const canEdit=()=>S.role==='admin';
+const canAssign=canEdit;let saveAss=null;
 
 /* ---------- calcoli ---------- */
 function cell(ap,d){
@@ -267,20 +268,20 @@ function renderPlan(){
  const ds=Object.keys(by).sort();
  const col={out:'badge-primary',lav:'badge-secondary',prep:'badge-info',in:'badge-accent'};
  $('plist').innerHTML=ds.length?ds.map(d=>`<div class="card bg-base-100"><div class="card-body p-4 gap-3"><div class="font-bold">${esc(fd(pd(d)))} <span class="font-normal opacity-60">${esc(when(d))}</span></div>${by[d].map(x=>{const l=S.lav[x.k]||{};return `<div class="flex flex-wrap items-center gap-2 border-t border-base-300 pt-2">
-  <label class="flex items-center gap-2 cursor-pointer min-h-11"><input type="checkbox" class="checkbox checkbox-success" data-k="${esc(x.k)}" ${l.fatto?'checked':''} aria-label="Fatto"><span class="badge ${col[x.t]}">${esc(x.a)}</span></label>
+  <label class="flex items-center gap-2 cursor-pointer min-h-11"><input type="checkbox" class="checkbox checkbox-success" data-k="${esc(x.k)}" ${l.fatto?'checked':''} ${S.role==='supervisore'?'disabled':''} aria-label="Fatto"><span class="badge ${col[x.t]}">${esc(x.a)}</span></label>
   <b>${esc(x.r.appartamento)}</b>
   <span class="opacity-80">${x.t==='out'?esc(x.r.nome)+' parte':x.t==='in'?esc(x.r.nome)+' arriva, '+esc(x.r.ospiti)+' ospiti':'per '+esc(x.r.nome)+', '+esc(x.r.ospiti)+' ospiti'}</span>
   <span class="opacity-60 text-sm">${x.t==='prep'?(x.same?'cambio in giornata':''):x.t==='lav'?'':esc(hours(x.r.appartamento,x.t))}</span>
   <span class="text-sm ${S.ass[x.k]?.operatore?'':'text-warning'}">${esc(S.ass[x.k]?.operatore||'da assegnare')}</span>
   <button class="btn btn-xs btn-ghost" data-r="${esc(x.r.id)}">Apri</button>
-  <label class="ml-auto flex items-center gap-1 text-sm">Ore <input type="number" min="0" step="0.25" class="input input-sm w-20" data-h="${esc(x.k)}" value="${esc(l.ore??'')}"></label>
+  <label class="ml-auto flex items-center gap-1 text-sm">Ore <input type="number" min="0" step="0.25" class="input input-sm w-20" data-h="${esc(x.k)}" value="${esc(l.ore??'')}" ${S.role==='supervisore'?'disabled':''}></label>
   ${l.operatore?`<span class="text-sm opacity-60 w-full">${l.fatto?'Fatto':'Aggiornato'} da ${esc(l.operatore)}</span>`:''}
  </div>`}).join('')}</div></div>`).join(''):'<div class="card bg-base-100"><div class="card-body p-5 opacity-70">Nessuna attività in programma.</div></div>';
 }
 
 function renderAdmin(){
  if(!isAdmin())return;
- $('ulist').innerHTML=S.users.length?S.users.map(u=>`<div class="flex flex-wrap items-center gap-2"><span class="grow">${esc(u.id)}</span><span class="badge ${u.ruolo==='admin'?'badge-primary':'badge-info'}">${u.ruolo==='admin'?'Amministratore':'Staff'}</span>${u.id===S.user.email.toLowerCase()?'<span class="text-sm opacity-60">tu</span>':`<button class="btn btn-sm btn-ghost" data-del="${esc(u.id)}">Rimuovi</button>`}</div>`).join(''):'<span class="opacity-70">Nessun utente.</span>';
+ $('ulist').innerHTML=S.users.length?S.users.map(u=>`<div class="flex flex-wrap items-center gap-2"><span class="grow">${esc(u.id)}</span><span class="badge ${u.ruolo==='admin'?'badge-primary':u.ruolo==='supervisore'?'badge-secondary':'badge-info'}">${u.ruolo==='admin'?'Amministratore':u.ruolo==='supervisore'?'Supervisore':'Staff'}</span>${u.id===S.user.email.toLowerCase()?'<span class="text-sm opacity-60">tu</span>':canEdit()?`<button class="btn btn-sm btn-ghost" data-del="${esc(u.id)}">Rimuovi</button>`:''}</div>`).join(''):'<span class="opacity-70">Nessun utente.</span>';
 }
 
 
@@ -393,16 +394,16 @@ if(!configured){
   $('out').onclick=()=>signOut(auth);
   let r=null;
   try{const s=await getDoc(doc(db,'ruoli',u.email.toLowerCase()));r=s.exists()?s.data().ruolo:null}catch(e){}
-  if(r!=='admin'&&r!=='staff'){$('v-login').hidden=false;$('lerr').textContent='Questo account non è abilitato. Chiedi a un amministratore di aggiungere '+u.email+'.';$('upd').textContent='';route();return}
+  if(!['admin','supervisore','staff'].includes(r)){$('v-login').hidden=false;$('lerr').textContent='Questo account non è abilitato. Chiedi a un amministratore di aggiungere '+u.email+'.';$('upd').textContent='';route();return}
   S.role=r;
-  document.body.classList.toggle('staff',r!=='admin');
+  document.body.classList.toggle('staff',r==='staff');document.body.classList.toggle('sup',r==='supervisore');
   $('v-login').hidden=true;$('nav').hidden=false;
   const on=(c,fn)=>unsubs.push(onSnapshot(collection(db,c),s=>{fn(s.docs);render()},e=>{$('upd').textContent='Errore nel leggere '+c+': '+e.code}));
   on('apts',d=>{S.apts=d.map(x=>x.data()).sort((a,b)=>(a.ordine??9)-(b.ordine??9))});
   on('lavori',d=>{S.lav=Object.fromEntries(d.map(x=>[x.id,x.data()]))});
   on('assegnazioni',d=>{S.ass=Object.fromEntries(d.map(x=>[x.id,x.data()]))});
   unsubs.push(onSnapshot(doc(db,'meta','operatori'),s=>{S.ops=s.exists()?s.data().nomi:null;render()},()=>{}));
-  if(r==='admin'){
+  if(r!=='staff'){
    on('richieste',d=>{S.req=d.map(x=>x.data())});
    on('staff',d=>{S.staffIds=d.map(x=>x.id)});
    on('ruoli',d=>{S.users=d.map(x=>({id:x.id,...x.data()})).sort((a,b)=>a.id.localeCompare(b.id))});
