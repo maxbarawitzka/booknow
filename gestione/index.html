@@ -225,7 +225,8 @@ function tasks(){
   out.push({k:r.id+'-prep',d:ymd(add(pd(r.checkin),same?0:-1)),t:'prep',a:'Preparazione',r,same});
   out.push({k:r.id+'-in',d:r.checkin,t:'in',a:'Check-in',r});
  }
- return out.sort((a,b)=>(a.d+a.t).localeCompare(b.d+b.t));
+ const ORD={prep:0,in:1,out:2,lav:3};
+ return out.sort((a,b)=>a.d.localeCompare(b.d)||ORD[a.t]-ORD[b.t]||String(a.r.id).localeCompare(String(b.r.id)));
 }
 
 /* ---------- viste ---------- */
@@ -311,7 +312,7 @@ const OPS_DEF=['Viktorya','Valentyna','Arianna','Massimiliano'];
 const ops=()=>S.ops?.length?S.ops:OPS_DEF;
 function openDetail(id){
  const r=S.req.find(x=>String(x.id)===String(id));if(!r)return;
- const tk=tasks().filter(x=>String(x.r.id)===String(id));
+ const tk=tasks().filter(x=>String(x.r.id)===String(id)).sort((a,b)=>({prep:0,in:1,out:2,lav:3})[a.t]-({prep:0,in:1,out:2,lav:3})[b.t]);
  const col={out:'badge-primary',lav:'badge-secondary',prep:'badge-info',in:'badge-accent'};
  $('dbody').innerHTML=card(r,true)+`<div class="card bg-base-100 mt-3"><div class="card-body p-4 gap-3"><h3 class="font-bold text-lg">Chi se ne occupa</h3>${tk.map(x=>{const a=S.ass[x.k]?.operatore||'';const l=S.lav[x.k]||{};return `<div class="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-2 items-center border-t border-base-300 pt-3"><div><span class="badge ${col[x.t]}">${esc(x.a)}</span><div class="text-sm mt-1">${esc(fd(pd(x.d)))} <span class="opacity-60">${x.t==='out'||x.t==='in'?esc(hours(x.r.appartamento,x.t)):x.t==='prep'&&x.same?'cambio in giornata':''}</span></div>${l.fatto?'<div class="text-sm text-success">Fatto'+(l.ore?' · '+esc(l.ore)+' h':'')+'</div>':''}</div>${canAssign()?`<select class="select w-full" data-as="${esc(x.k)}" aria-label="Operatore per ${esc(x.a)}"><option value="">da assegnare</option>${[...new Set([...ops(),a].filter(Boolean))].sort((x,y)=>x.localeCompare(y,'it')).map(o=>`<option ${o===a?'selected':''}>${esc(o)}</option>`).join('')}</select>`:`<b>${esc(a||'da assegnare')}</b>`}</div>`}).join('')}<p id="asmsg" class="text-sm opacity-70"></p></div></div>`;
  $('dlg').showModal();
