@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Le Maree gestione</title>
+<link rel="icon" href="../img/favicon-lemaree.png">
+<meta name="theme-color" content="#0a2540">
+<link href="https://cdn.jsdelivr.net/npm/daisyui@5.8.2/daisyui.css" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.5"></script>
+<style>
+/* Tema Le Maree: blu mare, azzurro cielo, oro della sabbia */
+:root{color-scheme:light;
+ --color-base-100:#ffffff;--color-base-200:#eef4f8;--color-base-300:#d7e3ec;--color-base-content:#0a2540;
+ --color-primary:#0a2540;--color-primary-content:#ffffff;
+ --color-secondary:#2c7fb8;--color-secondary-content:#ffffff;
+ --color-accent:#d9a93a;--color-accent-content:#0a2540;
+ --color-neutral:#0a2540;--color-neutral-content:#eaf4fb;
+ --color-info:#8fd3ff;--color-info-content:#0a2540;
+ --color-success:#1f8a5b;--color-success-content:#fff;
+ --color-warning:#e0a100;--color-warning-content:#0a2540;
+ --color-error:#e5484d;--color-error-content:#fff;
+ --radius-box:1rem;--radius-field:.75rem;--radius-selector:1rem;
+ --book:#2c7fb8;--airb:#ff5c8a;--dir:#d9a93a;--wait:#8fd3ff;--busy:#8a9db0;--closed:#e3e9ef;--free:#ffffff}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;
+ --color-base-100:#0b2138;--color-base-200:#07182b;--color-base-300:#1d3a58;--color-base-content:#eaf4fb;
+ --color-primary:#8fd3ff;--color-primary-content:#07182b;
+ --color-secondary:#5aa9dd;--color-secondary-content:#07182b;
+ --color-neutral:#0e2742;--color-neutral-content:#eaf4fb;
+ --busy:#5c7690;--closed:#14304d;--free:#0b2138}}
+*{min-width:0}
+html,body{margin:0}
+body{font-family:"Hanken Grotesk",system-ui,sans-serif;background:var(--color-base-200);color:var(--color-base-content);overflow-x:clip;padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+.hero-band{background:#0a2540;color:#fff;padding:20px max(4vw,16px) 22px;padding-top:max(20px,env(safe-area-inset-top,0px))}
+.wrap{max-width:1100px;margin:auto;padding:0 max(4vw,16px)}
+section[hidden],[hidden]{display:none!important}
+.grid-cal{border-collapse:separate;border-spacing:2px;font-size:13px}
+.grid-cal th{font-weight:600;opacity:.7;padding:2px 0;min-width:26px;text-align:center}
+.grid-cal th.m{text-align:left;opacity:1}
+.grid-cal th.wk{color:#e5484d;opacity:1}
+.grid-cal td.n{position:sticky;left:0;background:var(--color-base-100);font-weight:700;padding-right:8px;white-space:nowrap;z-index:1}
+.grid-cal td.c{height:36px;border-radius:6px;background:var(--free);border:1px solid var(--color-base-300);cursor:pointer}
+.c.C{background:var(--closed)!important;border-color:transparent!important}
+.c.O{background:var(--busy)!important;border-color:transparent!important}
+.c.bk{background:var(--book)!important;border-color:transparent!important}
+.c.ab{background:var(--airb)!important;border-color:transparent!important}
+.c.dr{background:var(--dir)!important;border-color:transparent!important}
+.c.w{background:repeating-linear-gradient(45deg,var(--wait) 0 4px,transparent 4px 8px)!important;border-color:var(--wait)!important}
+.c.t{outline:2px solid #e5484d}
+.sw{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:6px;border:1px solid var(--color-base-300)}
+.dock{padding-bottom:env(safe-area-inset-bottom,0px);height:calc(68px + env(safe-area-inset-bottom,0px))}
+.dock button{min-height:44px}
+.dock svg{width:24px;height:24px}
+body.staff .adm{display:none!important}
+input,select{font-size:16px!important}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="hero-band">
+ <div class="max-w-[1100px] mx-auto flex flex-wrap items-end justify-between gap-3">
+  <h1 class="text-4xl md:text-5xl leading-none font-light"><b class="font-bold">Le Maree</b> gestione</h1>
+  <div class="text-sm text-[#8fd3ff] text-right"><div id="upd">Caricamento…</div><div id="who"></div></div>
+ </div>
+</header>
+
+<main class="wrap py-5">
+ <section id="v-login" hidden>
+  <div class="card bg-base-100 max-w-md mx-auto mt-6"><div class="card-body gap-4">
+   <h2 class="card-title text-2xl">Accedi</h2>
+   <p>Area riservata ad amministratori e staff di Le Maree di Carloforte. Entra con il tuo account Google.</p>
+   <button id="login" class="btn btn-primary btn-lg">Accedi con Google</button>
+   <p id="lerr" class="text-error"></p>
+  </div></div>
+ </section>
+
+ <section id="v-oggi" hidden>
+  <div class="flex flex-wrap items-center gap-2 mb-3"><span class="opacity-70">Periodo</span><div id="per" role="tablist" class="tabs tabs-box"></div></div>
+  <div id="kpis" class="grid grid-cols-2 md:grid-cols-4 gap-3"></div>
+  <h2 class="text-xl font-bold mt-7 mb-3" id="dtitle">Arrivi e partenze</h2>
+  <div id="days" class="grid gap-3"></div>
+  <h2 class="text-xl font-bold mt-7 mb-3">Prossimi arrivi</h2>
+  <div id="next" class="grid gap-3 md:grid-cols-2"></div>
+ </section>
+
+ <section id="v-calendario" hidden>
+  <div class="flex gap-2 flex-wrap mb-3">
+   <button id="prev" class="btn" aria-label="Periodo precedente">‹ Prima</button>
+   <button id="now" class="btn btn-primary">Oggi</button>
+   <button id="nxt" class="btn" aria-label="Periodo successivo">Dopo ›</button>
+  </div>
+  <div class="flex flex-wrap gap-x-4 gap-y-2 text-sm opacity-80 mb-3">
+   <span><i class="sw" style="background:var(--dir)"></i>Diretta</span>
+   <span><i class="sw" style="background:var(--book)"></i>Booking.com</span>
+   <span><i class="sw" style="background:var(--airb)"></i>Airbnb</span>
+   <span class="adm"><i class="sw" style="background:repeating-linear-gradient(45deg,var(--wait) 0 3px,transparent 3px 6px)"></i>In attesa</span>
+   <span><i class="sw" style="background:var(--busy)"></i>Occupato dal portale, non nel planner</span>
+   <span><i class="sw" style="background:var(--closed)"></i>Chiuso</span>
+   <span><i class="sw" style="background:var(--free)"></i>Libero</span>
+  </div>
+  <div class="overflow-x-auto bg-base-100 rounded-box p-3"><table class="grid-cal" id="grid"></table></div>
+  <p class="text-sm opacity-70 mt-3">Tocca una casella per vedere chi c'è.</p>
+  <div id="cinfo" class="mt-2"></div>
+ </section>
+
+ <section id="v-richieste" hidden>
+  <div id="filt" role="tablist" class="tabs tabs-box mb-4 w-fit"></div>
+  <div id="rlist" class="grid gap-3"></div>
+ </section>
+
+ <section id="v-piano" hidden>
+  <p class="opacity-80 mb-4">Dalle prenotazioni confermate: check-out e lavanderia il giorno della partenza, preparazione il giorno prima dell'arrivo, check-in all'arrivo. Segna il lavoro fatto e le ore.</p>
+  <div id="plist" class="grid gap-3"></div>
+ </section>
+
+ <section id="v-admin" hidden>
+  <div class="card bg-base-100"><div class="card-body gap-3">
+   <h2 class="card-title">Utenti</h2>
+   <p class="opacity-80">Chi è in questo elenco può entrare con il proprio account Google. Lo staff non vede importi, telefoni e richieste in attesa.</p>
+   <div id="ulist" class="grid gap-2"></div>
+   <form id="uform" class="flex flex-wrap gap-2 items-end">
+    <label class="form-control grow"><span class="text-sm opacity-70">Email Google</span><input id="uemail" type="email" required class="input w-full" placeholder="nome@gmail.com"></label>
+    <label class="form-control"><span class="text-sm opacity-70">Ruolo</span><select id="urole" class="select"><option value="staff">Staff</option><option value="admin">Amministratore</option></select></label>
+    <button class="btn btn-primary">Aggiungi</button>
+   </form>
+  </div></div>
+  <div class="card bg-base-100 mt-4"><div class="card-body gap-3">
+   <h2 class="card-title">Importa dal planner</h2>
+   <p class="opacity-80">Carica il file <b>gestione_dati.json</b> preparato da Claude dal planner: aggiorna appartamenti, richieste e vista staff. I lavori segnati dallo staff restano.</p>
+   <input id="ifile" type="file" accept="application/json,.json" class="file-input w-full">
+   <div id="imsg"></div>
+  </div></div>
+ </section>
+</main>
+
+<nav class="dock bg-primary text-primary-content" id="nav" hidden>
+ <button data-v="oggi" aria-label="Prossimi giorni"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12l9-8 9 8"/><path d="M5 10v10h14V10"/></svg><span class="dock-label">Oggi</span></button>
+ <button data-v="calendario" aria-label="Calendario"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span class="dock-label">Calendario</span></button>
+ <button data-v="richieste" class="adm" aria-label="Richieste"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span class="dock-label">Richieste</span></button>
+ <button data-v="piano" aria-label="Piano lavoro"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h11"/></svg><span class="dock-label">Piano</span></button>
+ <button data-v="admin" class="adm" aria-label="Amministrazione"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg><span class="dock-label">Admin</span></button>
+</nav>
+
+<script type="module">
+import { firebaseConfig } from './config.js';
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js';
+import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, onAuthStateChanged, signOut } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
+import { getFirestore, collection, doc, onSnapshot, setDoc, deleteDoc, writeBatch, getDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js';
+
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pd=s=>{if(!s)return null;const[y,m,d]=String(s).slice(0,10).split('-').map(Number);return new Date(y,m-1,d)};
+const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const add=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+const today=(()=>{const n=new Date();return new Date(n.getFullYear(),n.getMonth(),n.getDate())})();
+const T=ymd(today);
+const DW=['dom','lun','mar','mer','gio','ven','sab'];
+const MO=['gennaio','febbraio','marzo','aprile','maggio','giugno','luglio','agosto','settembre','ottobre','novembre','dicembre'];
+const fd=d=>DW[d.getDay()]+' '+d.getDate()+' '+MO[d.getMonth()].slice(0,3)+(d.getFullYear()!==today.getFullYear()?' '+d.getFullYear():'');
+const eur=n=>n==null||n===''?'':Number(n).toLocaleString('it-IT',{style:'currency',currency:'EUR',maximumFractionDigits:0});
+const chan=c=>/booking/i.test(c||'')?'bk':/airbnb/i.test(c||'')?'ab':'dr';
+const chanBadge=c=>{const k=chan(c);const col=k==='bk'?'background:var(--book);color:#fff':k==='ab'?'background:var(--airb);color:#fff':'background:var(--dir);color:#0a2540';return `<span class="badge border-0" style="${col}">${esc(c||'Diretta')}</span>`};
+const stBadge=s=>`<span class="badge ${s==='Confermata'?'badge-success':s==='In attesa'?'badge-warning':'badge-ghost'}">${esc(s||'')}</span>`;
+const daysTo=s=>Math.round((pd(s)-today)/864e5);
+const when=s=>{const n=daysTo(s);return n===0?'oggi':n===1?'domani':n>1?'tra '+n+' giorni':''};
+
+const S={apts:[],req:[],lav:{},users:[],meta:null,role:null,user:null};
+let P=(()=>{try{return +localStorage.getItem('lm-periodo')||14}catch(e){return 14}})();
+let off=0,filt='attive',unsubs=[];
+const isAdmin=()=>S.role==='admin';
+
+/* ---------- calcoli ---------- */
+function cell(ap,d){
+ const k=ymd(d);
+ for(const r of S.req){
+  if(r.appartamento!==ap.name||(r.stato!=='Confermata'&&r.stato!=='In attesa'))continue;
+  if(k>=r.checkin&&k<r.checkout)return{cls:r.stato==='In attesa'?'w':chan(r.canale),r};
+ }
+ const st=pd(ap.start);let ch='F';
+ if(st&&ap.avail){const i=Math.round((d-st)/864e5);if(i>=0&&i<ap.avail.length)ch=ap.avail[i]}
+ return{cls:ch==='C'?'C':ch==='O'?'O':''};
+}
+const conf=()=>S.req.filter(r=>r.stato==='Confermata');
+const hours=(app,t)=>S.apts.find(a=>a.name===app)?.hours?.[t]?.join('–')||'';
+function tasks(){
+ const out=[],c=conf();
+ for(const r of c){
+  const same=c.some(x=>x.appartamento===r.appartamento&&x.checkout===r.checkin);
+  out.push({k:r.id+'-out',d:r.checkout,t:'out',a:'Check-out e lavanderia',r});
+  out.push({k:r.id+'-prep',d:ymd(add(pd(r.checkin),same?0:-1)),t:'prep',a:'Preparazione',r,same});
+  out.push({k:r.id+'-in',d:r.checkin,t:'in',a:'Check-in',r});
+ }
+ return out.sort((a,b)=>(a.d+a.t).localeCompare(b.d+b.t));
+}
+
+/* ---------- viste ---------- */
+function renderOggi(){
+ const c=conf(),wait=S.req.filter(r=>r.stato==='In attesa'&&r.checkout>=T);
+ const hosted=c.filter(r=>r.checkin<=T&&r.checkout>T).length;
+ const ins30=c.filter(r=>daysTo(r.checkin)>=0&&daysTo(r.checkin)<P).length;
+ let busy=0,open=0;for(const ap of S.apts)for(let i=0;i<P;i++){const x=cell(ap,add(today,i)).cls;if(x==='C')continue;open++;if(x&&x!=='w')busy++}
+ const fut=c.filter(r=>r.checkout>=T).reduce((s,r)=>s+(+r.netto||0),0);
+ const todo=tasks().filter(x=>x.d>=T&&daysTo(x.d)<P&&!S.lav[x.k]?.fatto).length;
+ const k=[[hosted,'occupati stanotte'],[ins30,'arrivi nei prossimi '+P+' giorni'],[open?Math.round(busy/open*100)+'%':'–','notti occupate nei prossimi '+P+' giorni'],[todo,'lavori da fare nei prossimi '+P+' giorni']];
+ if(isAdmin())k.push([eur(fut),'netto delle prenotazioni future'],[wait.length,'richieste in attesa']);
+ $('kpis').innerHTML=k.map(([v,l])=>`<div class="card bg-base-100"><div class="card-body p-4 gap-0"><div class="text-3xl font-light">${esc(v)}</div><div class="text-sm opacity-70">${esc(l)}</div></div></div>`).join('');
+ const tk=tasks().filter(x=>x.t!=='prep'&&x.d>=T&&daysTo(x.d)<P);
+ $('dtitle').textContent='Arrivi e partenze, prossimi '+P+' giorni';
+ $('per').innerHTML=[7,14,30].map(n=>`<button role="tab" class="tab ${P===n?'tab-active':''}" data-p="${n}" aria-selected="${P===n}">${n} giorni</button>`).join('');
+ const by={};tk.forEach(x=>(by[x.d]??=[]).push(x));
+ const ds=Object.keys(by).sort();
+ $('days').innerHTML=ds.length?ds.map(d=>`<div class="card bg-base-100 ${d===T?'ring-2 ring-accent':''}"><div class="card-body p-4"><div class="font-bold">${esc(fd(pd(d)))} <span class="font-normal opacity-60">${esc(when(d))}</span></div>${by[d].map(x=>`<div class="flex flex-wrap items-center gap-2"><span class="badge ${x.t==='in'?'badge-accent':'badge-primary'}">${x.t==='in'?'Check-in':'Check-out'}</span><b>${esc(x.r.appartamento)}</b><span>${esc(x.r.nome)} · ${esc(x.r.ospiti)} ospiti</span><span class="opacity-60 text-sm">${esc(hours(x.r.appartamento,x.t))}</span></div>`).join('')}</div></div>`).join(''):'<div class="card bg-base-100"><div class="card-body p-5 opacity-70">Nessun arrivo o partenza nel periodo.</div></div>';
+ const nx=c.filter(r=>r.checkin>=T).sort((a,b)=>a.checkin.localeCompare(b.checkin)).slice(0,4);
+ $('next').innerHTML=nx.length?nx.map(card).join(''):'<div class="opacity-70">Nessun arrivo in programma.</div>';
+}
+
+function card(r){
+ const tel=String(r.telefono||'').replace(/[^\d+]/g,'').replace(/^\+/,'');
+ return `<div class="card bg-base-100"><div class="card-body p-4 gap-2">
+ <div class="flex flex-wrap items-center gap-2"><h3 class="card-title text-lg">${esc(r.appartamento)}</h3>${chanBadge(r.canale)}${isAdmin()?stBadge(r.stato):''}<span class="ml-auto opacity-60 text-sm">#${esc(r.id)}</span></div>
+ <div class="text-lg font-semibold">${esc(fd(pd(r.checkin)))} → ${esc(fd(pd(r.checkout)))}</div>
+ <div class="opacity-80">${esc(r.notti)} notti · ${esc(r.nome)} · ${esc(r.ospiti)} ospiti${r.bambini?' ('+esc(r.bambini)+' bambini)':''}</div>
+ ${isAdmin()?`<div class="flex flex-wrap gap-x-4 text-sm"><span>Totale <b>${esc(eur(r.totale))}</b></span>${r.commissione?`<span>Commissione ${esc(eur(r.commissione))}</span>`:''}<span>Netto <b>${esc(eur(r.netto))}</b></span>${r.acconto?`<span>Acconto ${esc(eur(r.acconto))}</span>`:''}</div>`:''}
+ ${r.controlli?`<div class="alert alert-error py-2 text-sm">${esc(r.controlli)}</div>`:''}
+ ${r.note?`<details class="text-sm"><summary class="cursor-pointer opacity-70 py-1">Note</summary><p class="mt-1">${esc(r.note)}</p></details>`:''}
+ ${tel?`<div class="card-actions"><a class="btn btn-sm btn-success" href="https://wa.me/${esc(tel)}" target="_blank" rel="noopener">WhatsApp</a><span class="self-center text-sm opacity-70">${esc(r.telefono)}</span></div>`:''}
+ </div></div>`;
+}
+
+function renderCal(){
+ const start=add(today,off*28-3),n=42;
+ const ds=[...Array(n)].map((_,i)=>add(start,i));
+ const heads=[];let run=null,span=0;
+ ds.forEach(d=>{const m=MO[d.getMonth()]+' '+d.getFullYear();if(m!==run){if(run)heads.push([run,span]);run=m;span=0}span++});heads.push([run,span]);
+ const mh='<tr><td class="n"></td>'+heads.map(([m,s])=>`<th class="m" colspan="${s}">${esc(m)}</th>`).join('')+'</tr>';
+ const dh='<tr><td class="n"></td>'+ds.map(d=>`<th class="${d.getDay()%6===0?'wk':''}">${DW[d.getDay()][0].toUpperCase()}<br>${d.getDate()}</th>`).join('')+'</tr>';
+ const body=S.apts.map(ap=>'<tr><td class="n">'+esc(ap.name)+'</td>'+ds.map(d=>{const c=cell(ap,d);return `<td class="c ${c.cls}${ymd(d)===T?' t':''}" data-a="${esc(ap.name)}" data-d="${ymd(d)}" title="${esc(fd(d))}"></td>`}).join('')+'</tr>').join('');
+ $('grid').innerHTML=S.apts.length?mh+dh+body:'<tr><td class="opacity-70">Nessun appartamento caricato.</td></tr>';
+}
+
+const FL=[['attive','Attive'],['In attesa','In attesa'],['Confermata','Confermate'],['tutte','Tutte']];
+function renderReq(){
+ if(!isAdmin())return;
+ $('filt').innerHTML=FL.map(([k,l])=>`<button role="tab" class="tab ${filt===k?'tab-active':''}" data-f="${esc(k)}" aria-selected="${filt===k}">${esc(l)}</button>`).join('');
+ let r=[...S.req];
+ if(filt==='attive')r=r.filter(x=>(x.stato==='Confermata'||x.stato==='In attesa')&&x.checkout>=T);
+ else if(filt!=='tutte')r=r.filter(x=>x.stato===filt);
+ r.sort((a,b)=>String(a.checkin).localeCompare(String(b.checkin)));
+ $('rlist').innerHTML=r.length?r.map(card).join(''):'<div class="card bg-base-100"><div class="card-body p-5 opacity-70">Nessuna richiesta in questo elenco.</div></div>';
+}
+
+function renderPlan(){
+ const tk=tasks().filter(x=>x.d>=ymd(add(today,-3)));
+ const by={};tk.forEach(x=>(by[x.d]??=[]).push(x));
+ const ds=Object.keys(by).sort();
+ const col={out:'badge-primary',prep:'badge-info',in:'badge-accent'};
+ $('plist').innerHTML=ds.length?ds.map(d=>`<div class="card bg-base-100"><div class="card-body p-4 gap-3"><div class="font-bold">${esc(fd(pd(d)))} <span class="font-normal opacity-60">${esc(when(d))}</span></div>${by[d].map(x=>{const l=S.lav[x.k]||{};return `<div class="flex flex-wrap items-center gap-2 border-t border-base-300 pt-2">
+  <label class="flex items-center gap-2 cursor-pointer min-h-11"><input type="checkbox" class="checkbox checkbox-success" data-k="${esc(x.k)}" ${l.fatto?'checked':''} aria-label="Fatto"><span class="badge ${col[x.t]}">${esc(x.a)}</span></label>
+  <b>${esc(x.r.appartamento)}</b>
+  <span class="opacity-80">${x.t==='out'?esc(x.r.nome)+' parte':x.t==='in'?esc(x.r.nome)+' arriva, '+esc(x.r.ospiti)+' ospiti':'per '+esc(x.r.nome)+', '+esc(x.r.ospiti)+' ospiti'}</span>
+  <span class="opacity-60 text-sm">${x.t==='prep'?(x.same?'cambio in giornata':''):esc(hours(x.r.appartamento,x.t))}</span>
+  <label class="ml-auto flex items-center gap-1 text-sm">Ore <input type="number" min="0" step="0.25" class="input input-sm w-20" data-h="${esc(x.k)}" value="${esc(l.ore??'')}"></label>
+  ${l.operatore?`<span class="text-sm opacity-60 w-full">${l.fatto?'Fatto':'Aggiornato'} da ${esc(l.operatore)}</span>`:''}
+ </div>`}).join('')}</div></div>`).join(''):'<div class="card bg-base-100"><div class="card-body p-5 opacity-70">Nessuna attività in programma.</div></div>';
+}
+
+function renderAdmin(){
+ if(!isAdmin())return;
+ $('ulist').innerHTML=S.users.length?S.users.map(u=>`<div class="flex flex-wrap items-center gap-2"><span class="grow">${esc(u.id)}</span><span class="badge ${u.ruolo==='admin'?'badge-primary':'badge-info'}">${u.ruolo==='admin'?'Amministratore':'Staff'}</span>${u.id===S.user.email.toLowerCase()?'<span class="text-sm opacity-60">tu</span>':`<button class="btn btn-sm btn-ghost" data-del="${esc(u.id)}">Rimuovi</button>`}</div>`).join(''):'<span class="opacity-70">Nessun utente.</span>';
+}
+
+function render(){renderOggi();renderCal();renderReq();renderPlan();renderAdmin()}
+
+/* ---------- navigazione ---------- */
+const VIEWS=['oggi','calendario','richieste','piano','admin'];
+function route(){
+ if(!S.role){VIEWS.forEach(x=>$('v-'+x).hidden=true);return}
+ let v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'oggi';
+ if(!isAdmin()&&(v==='richieste'||v==='admin'))v='oggi';
+ VIEWS.forEach(x=>$('v-'+x).hidden=x!==v);
+ document.querySelectorAll('#nav button').forEach(b=>{const on=b.dataset.v===v;b.classList.toggle('dock-active',on);b.setAttribute('aria-current',on?'page':'false')});
+}
+$('nav').onclick=e=>{const b=e.target.closest('button');if(b){location.hash=b.dataset.v;scrollTo(0,0)}};
+addEventListener('hashchange',route);
+$('per').onclick=e=>{const b=e.target.closest('[data-p]');if(b){P=+b.dataset.p;try{localStorage.setItem('lm-periodo',P)}catch(x){}renderOggi()}};
+$('prev').onclick=()=>{off--;renderCal()};
+$('nxt').onclick=()=>{off++;renderCal()};
+$('now').onclick=()=>{off=0;renderCal()};
+$('filt').onclick=e=>{const b=e.target.closest('button');if(b){filt=b.dataset.f;renderReq()}};
+$('grid').addEventListener('click',e=>{
+ const td=e.target.closest('td.c');if(!td)return;
+ const ap=S.apts.find(a=>a.name===td.dataset.a);const d=pd(td.dataset.d);const c=cell(ap,d);
+ $('cinfo').innerHTML=c.r?card(c.r):`<div class="card bg-base-100"><div class="card-body p-4"><b>${esc(ap.name)} · ${esc(fd(d))}</b><span class="opacity-80">${c.cls==='C'?'Chiuso':c.cls==='O'?'Occupato su un portale ma non presente nel planner: da verificare in extranet.':'Libero'}</span></div></div>`;
+});
+
+/* ---------- Firebase ---------- */
+const configured=!!firebaseConfig.apiKey;
+if(!configured){
+ $('upd').textContent='Configurazione Firebase mancante';
+ $('v-login').hidden=false;$('login').disabled=true;$('lerr').textContent='Manca la configurazione del progetto Firebase (config.js).';
+}else{
+ const app=initializeApp(firebaseConfig);
+ const auth=getAuth(app);
+ const db=getFirestore(app);
+ const prov=new GoogleAuthProvider();prov.setCustomParameters({prompt:'select_account'});
+
+ $('login').onclick=async()=>{
+  $('lerr').textContent='';
+  try{await signInWithPopup(auth,prov)}
+  catch(e){if(/popup/.test(e.code||''))await signInWithRedirect(auth,prov);else $('lerr').textContent='Accesso non riuscito: '+(e.code||e.message)}
+ };
+
+ const lavSave=async(k,patch)=>{
+  const x=tasks().find(t=>t.k===k);if(!x)return;
+  const cur=S.lav[k]||{};
+  await setDoc(doc(db,'lavori',k),{data:x.d,appartamento:x.r.appartamento,attivita:x.a,prenotazione:x.r.id,fatto:!!cur.fatto,ore:cur.ore??null,...patch,operatore:S.user.displayName||S.user.email,email:S.user.email.toLowerCase(),aggiornato:serverTimestamp()});
+ };
+ $('plist').addEventListener('change',e=>{
+  const c=e.target.closest('[data-k]');if(c)lavSave(c.dataset.k,{fatto:c.checked}).catch(err=>alertMsg(err));
+  const h=e.target.closest('[data-h]');if(h)lavSave(h.dataset.h,{ore:h.value===''?null:Number(h.value)}).catch(err=>alertMsg(err));
+ });
+ const alertMsg=e=>{$('upd').textContent='Salvataggio non riuscito: '+(e.code||e.message)};
+
+ $('uform').onsubmit=async e=>{
+  e.preventDefault();
+  const em=$('uemail').value.trim().toLowerCase();if(!em)return;
+  await setDoc(doc(db,'ruoli',em),{ruolo:$('urole').value,aggiunto:serverTimestamp()});
+  $('uemail').value='';
+ };
+ $('ulist').onclick=async e=>{const b=e.target.closest('[data-del]');if(b)await deleteDoc(doc(db,'ruoli',b.dataset.del))};
+
+ $('ifile').onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;
+  const m=$('imsg');m.textContent='Importazione in corso…';
+  try{
+   const j=JSON.parse(await f.text());
+   const ops=[];
+   for(const a of j.apts||[])ops.push(['apts',a.name,a]);
+   for(const r of j.richieste||[])ops.push(['richieste',String(r.id),r]);
+   for(const r of j.staff||[])ops.push(['staff',String(r.id),r]);
+   const keepR=new Set((j.richieste||[]).map(r=>String(r.id))),keepS=new Set((j.staff||[]).map(r=>String(r.id)));
+   const del=[...S.req.filter(r=>!keepR.has(String(r.id))).map(r=>['richieste',String(r.id)]),...(S.staffIds||[]).filter(id=>!keepS.has(id)).map(id=>['staff',id])];
+   for(let i=0;i<ops.length+del.length;i+=400){
+    const b=writeBatch(db);
+    [...ops.map(o=>['set',...o]),...del.map(o=>['del',...o])].slice(i,i+400).forEach(([k,c,id,data])=>k==='set'?b.set(doc(db,c,id),data):b.delete(doc(db,c,id)));
+    await b.commit();
+   }
+   await setDoc(doc(db,'meta','info'),{aggiornato:new Date().toISOString(),fonte:j.fonte||f.name,generato:j.generato||null});
+   m.innerHTML=`<div class="alert alert-success">Importati ${esc((j.richieste||[]).length)} richieste, ${esc((j.apts||[]).length)} appartamenti.</div>`;
+  }catch(err){m.innerHTML=`<div class="alert alert-error">File non valido: ${esc(err.message)}</div>`}
+  e.target.value='';
+ };
+
+ onAuthStateChanged(auth,async u=>{
+  unsubs.forEach(f=>f());unsubs=[];
+  S.user=u;S.role=null;S.req=[];S.apts=[];S.lav={};
+  $('nav').hidden=true;
+  if(!u){$('upd').textContent='';$('who').textContent='';$('v-login').hidden=false;route();return}
+  $('who').innerHTML=esc(u.email)+' · <button id="out" class="underline">Esci</button>';
+  $('out').onclick=()=>signOut(auth);
+  let r=null;
+  try{const s=await getDoc(doc(db,'ruoli',u.email.toLowerCase()));r=s.exists()?s.data().ruolo:null}catch(e){}
+  if(r!=='admin'&&r!=='staff'){$('v-login').hidden=false;$('lerr').textContent='Questo account non è abilitato. Chiedi a un amministratore di aggiungere '+u.email+'.';$('upd').textContent='';route();return}
+  S.role=r;
+  document.body.classList.toggle('staff',r!=='admin');
+  $('v-login').hidden=true;$('nav').hidden=false;
+  const on=(c,fn)=>unsubs.push(onSnapshot(collection(db,c),s=>{fn(s.docs);render()},e=>{$('upd').textContent='Errore nel leggere '+c+': '+e.code}));
+  on('apts',d=>{S.apts=d.map(x=>x.data()).sort((a,b)=>(a.ordine??9)-(b.ordine??9))});
+  on('lavori',d=>{S.lav=Object.fromEntries(d.map(x=>[x.id,x.data()]))});
+  if(r==='admin'){
+   on('richieste',d=>{S.req=d.map(x=>x.data())});
+   on('staff',d=>{S.staffIds=d.map(x=>x.id)});
+   on('ruoli',d=>{S.users=d.map(x=>({id:x.id,...x.data()})).sort((a,b)=>a.id.localeCompare(b.id))});
+  }else{
+   on('staff',d=>{S.req=d.map(x=>({...x.data(),stato:'Confermata'}))});
+  }
+  unsubs.push(onSnapshot(doc(db,'meta','info'),s=>{const m=s.exists()?s.data():null;$('upd').textContent=m?.aggiornato?'Dati del planner al '+new Date(m.aggiornato).toLocaleString('it-IT',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'Nessun dato importato'}));
+  route();render();
+ });
+}
+</script>
+</body>
+</html>

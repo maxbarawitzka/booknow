@@ -1,0 +1,51 @@
+rules_version = '2';
+// Regole di sicurezza di Le Maree gestione.
+// Da incollare in Firebase › Firestore Database › Regole.
+// Ruoli: un documento ruoli/{email in minuscolo} con campo ruolo = "admin" oppure "staff".
+// admin: vede e modifica tutto. staff: vede appartamenti, arrivi/partenze (senza importi e telefoni)
+// e il piano lavoro; può segnare i lavori fatti e le ore.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function email() {
+      return request.auth.token.email.lower();
+    }
+    function abilitato() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && exists(/databases/$(database)/documents/ruoli/$(email()));
+    }
+    function ruolo() {
+      return get(/databases/$(database)/documents/ruoli/$(email())).data.ruolo;
+    }
+    function admin() { return abilitato() && ruolo() == 'admin'; }
+    function staff() { return abilitato() && ruolo() in ['admin', 'staff']; }
+
+    match /ruoli/{mail} {
+      allow read: if (request.auth != null && email() == mail) || admin();
+      allow write: if admin();
+    }
+    match /richieste/{id} {
+      allow read, write: if admin();
+    }
+    match /staff/{id} {
+      allow read: if staff();
+      allow write: if admin();
+    }
+    match /apts/{id} {
+      allow read: if staff();
+      allow write: if admin();
+    }
+    match /meta/{id} {
+      allow read: if staff();
+      allow write: if admin();
+    }
+    match /lavori/{id} {
+      allow read: if staff();
+      allow create, update: if staff()
+        && request.resource.data.keys().hasOnly(['data', 'appartamento', 'attivita', 'prenotazione', 'fatto', 'ore', 'operatore', 'email', 'aggiornato'])
+        && request.resource.data.email == email();
+      allow delete: if admin();
+    }
+  }
+}
