@@ -469,7 +469,7 @@ if(!configured){
  saveAss=(x,op)=>setDoc(doc(db,'assegnazioni',x.k),{operatore:op,...assData(x),aggiornato:serverTimestamp()});
  const lavSave=async(k,patch)=>{
   const x=tasks().find(t=>t.k===k);if(!x)return;
-  const cur=S.lav[k]||{};
+  const cur=S.lav[k]||{};S.lav[k]={...cur,...patch};
   await setDoc(doc(db,'lavori',k),{data:x.d,appartamento:x.r.appartamento,attivita:x.a,prenotazione:x.r.id,fatto:!!cur.fatto,ore:cur.ore??null,...patch,operatore:isStaff()?S.myOp:(S.ass[k]?.operatore||S.myOp||S.user.displayName||S.user.email),email:S.user.email.toLowerCase(),aggiornato:serverTimestamp()});
  };
  $('plist').addEventListener('change',e=>{
