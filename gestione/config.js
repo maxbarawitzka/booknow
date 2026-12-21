@@ -1,11 +1,10 @@
-// Configurazione pubblica del progetto Firebase "lemaree-gestione".
+// Configurazione pubblica del progetto Firebase "Home Manager - LeMaree" (home-manager---lemaree).
 // Non contiene segreti: l'accesso ai dati è regolato dalle regole di Firestore (firestore.rules).
-// Da compilare con il blocco firebaseConfig della console Firebase (Impostazioni progetto › Le tue app).
 export const firebaseConfig = {
-  apiKey: "",
-  authDomain: "",
-  projectId: "",
-  storageBucket: "",
-  messagingSenderId: "",
-  appId: ""
+  apiKey: "AIzaSyAGhBTFuaSLOxBB28FY_xXJUjjIAJNj0hs",
+  authDomain: "home-manager---lemaree.firebaseapp.com",
+  projectId: "home-manager---lemaree",
+  storageBucket: "home-manager---lemaree.firebasestorage.app",
+  messagingSenderId: "423984429937",
+  appId: "1:423984429937:web:bf26580133d3110c3094d0"
 };
