@@ -2,8 +2,9 @@ rules_version = '2';
 // Regole di sicurezza di Le Maree gestione.
 // Da incollare in Firebase › Firestore Database › Regole.
 // Ruoli: un documento ruoli/{email in minuscolo} con campo ruolo = "admin", "supervisore" oppure "staff".
-// admin: vede e modifica tutto. supervisore: vede tutto, non modifica nulla. staff: vede appartamenti, arrivi/partenze (senza importi e telefoni)
-// e il piano lavoro; può segnare i lavori fatti e le ore.
+// admin: vede e modifica tutto. supervisore: vede tutto, non modifica nulla. staff: vede
+// solo le attività assegnate al suo nome operatore (ruoli/{email}.operatore) e il calendario libero/occupato;
+// segna i lavori fatti e le ore solo sulle sue attività.
 // operazioni: coda delle operazioni manuali, creata dall'amministratore ed eseguita da Claude (che ne aggiorna stato ed esito).
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -23,6 +24,9 @@ service cloud.firestore {
     function vedeTutto() { return abilitato() && ruolo() in ['admin', 'supervisore']; }
     function staff() { return abilitato() && ruolo() in ['admin', 'supervisore', 'staff']; }
     function operativo() { return abilitato() && ruolo() in ['admin', 'staff']; }
+    // nome operatore collegato all'utente (ruoli/{email}.operatore), es. "Viktorya"
+    function mioOp() { return get(/databases/$(database)/documents/ruoli/$(email())).data.get('operatore', ''); }
+    function soloStaff() { return abilitato() && ruolo() == 'staff' && mioOp() != ''; }
 
     match /ruoli/{mail} {
       allow read: if (request.auth != null && email() == mail) || vedeTutto();
@@ -33,7 +37,7 @@ service cloud.firestore {
       allow write: if admin();
     }
     match /staff/{id} {
-      allow read: if staff();
+      allow read: if vedeTutto();
       allow write: if admin();
     }
     match /apts/{id} {
@@ -45,14 +49,20 @@ service cloud.firestore {
       allow write: if admin();
     }
     match /assegnazioni/{id} {
-      allow read: if staff();
+      // lo staff legge solo le attività assegnate al suo nome operatore
+      allow read: if vedeTutto() || (soloStaff() && resource.data.operatore == mioOp());
       allow write: if admin();
     }
     match /lavori/{id} {
-      allow read: if staff();
-      allow create, update: if operativo()
-        && request.resource.data.keys().hasOnly(['data', 'appartamento', 'attivita', 'prenotazione', 'fatto', 'ore', 'operatore', 'email', 'aggiornato'])
-        && request.resource.data.email == email();
+      // lo staff legge e scrive solo i lavori delle attività assegnate a lui, a suo nome
+      allow read: if vedeTutto() || (soloStaff() && resource.data.operatore == mioOp());
+      allow create, update: if request.resource.data.keys().hasOnly(['data', 'appartamento', 'attivita', 'prenotazione', 'fatto', 'ore', 'operatore', 'email', 'aggiornato'])
+        && request.resource.data.email == email()
+        && (admin()
+          || (soloStaff()
+            && request.resource.data.operatore == mioOp()
+            && get(/databases/$(database)/documents/assegnazioni/$(id)).data.operatore == mioOp()
+            && (resource == null || resource.data.operatore == mioOp())));
       allow delete: if admin();
     }
     match /operazioni/{id} {

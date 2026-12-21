@@ -56,6 +56,7 @@ section[hidden],[hidden]{display:none!important}
 .dock button{min-height:44px}
 .dock svg{width:24px;height:24px}
 body.staff .adm,body.sup .edit{display:none!important}
+body:not(.staff) .sto{display:none!important}
 input,select{font-size:16px!important}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -72,8 +73,14 @@ input,select{font-size:16px!important}
  <section id="v-login" hidden>
   <div class="card bg-base-100 max-w-md mx-auto mt-6"><div class="card-body gap-4">
    <h2 class="card-title text-2xl">Accedi</h2>
-   <p>Area riservata ad amministratori e staff di Le Maree di Carloforte. Entra con il tuo account Google.</p>
-   <button id="login" class="btn btn-primary btn-lg">Accedi con Google</button>
+   <p>Area riservata ad amministratori e staff di Le Maree di Carloforte.</p>
+   <form id="lform" class="grid gap-2">
+    <label class="form-control"><span class="text-sm opacity-70">La tua email</span><input id="lemail" type="email" autocomplete="email" required class="input input-lg w-full" placeholder="nome@esempio.it"></label>
+    <button id="lsend" class="btn btn-primary btn-lg">Inviami il link per entrare</button>
+   </form>
+   <p id="lmsg" class="text-success" role="status"></p>
+   <div class="divider my-0">oppure</div>
+   <button id="login" class="btn btn-outline btn-lg">Accedi con Google</button>
    <p id="lerr" class="text-error"></p>
   </div></div>
  </section>
@@ -82,8 +89,8 @@ input,select{font-size:16px!important}
   <div id="kpis" class="grid grid-cols-2 md:grid-cols-4 gap-3"></div>
   <h2 class="text-xl font-bold mt-7 mb-3" id="dtitle">Arrivi e partenze</h2>
   <div id="days" class="grid gap-3"></div>
-  <h2 class="text-xl font-bold mt-7 mb-3">Prossimi arrivi</h2>
-  <div id="next" class="grid gap-3 md:grid-cols-2"></div>
+  <h2 class="text-xl font-bold mt-7 mb-3 adm">Prossimi arrivi</h2>
+  <div id="next" class="adm grid gap-3 md:grid-cols-2"></div>
  </section>
 
  <section id="v-calendario" hidden>
@@ -93,11 +100,12 @@ input,select{font-size:16px!important}
    <button id="nxt" class="btn" aria-label="Periodo successivo">Dopo ›</button>
   </div>
   <div class="flex flex-wrap gap-x-4 gap-y-2 text-sm opacity-80 mb-3">
-   <span><i class="sw" style="background:var(--dir)"></i>Diretta</span>
-   <span><i class="sw" style="background:var(--book)"></i>Booking.com</span>
-   <span><i class="sw" style="background:var(--airb)"></i>Airbnb</span>
+   <span class="adm"><i class="sw" style="background:var(--dir)"></i>Diretta</span>
+   <span class="adm"><i class="sw" style="background:var(--book)"></i>Booking.com</span>
+   <span class="adm"><i class="sw" style="background:var(--airb)"></i>Airbnb</span>
+   <span class="sto"><i class="sw" style="background:var(--busy)"></i>Occupato</span>
    <span class="adm"><i class="sw" style="background:repeating-linear-gradient(45deg,var(--wait) 0 3px,transparent 3px 6px)"></i>In attesa</span>
-   <span><i class="sw" style="background:var(--busy)"></i>Occupato dal portale, non nel planner</span>
+   <span class="adm"><i class="sw" style="background:var(--busy)"></i>Occupato dal portale, non nel planner</span>
    <span><i class="sw" style="background:var(--closed)"></i>Chiuso</span>
    <span><i class="sw" style="background:var(--free)"></i>Libero</span>
   </div>
@@ -138,10 +146,11 @@ input,select{font-size:16px!important}
  <section id="v-admin" hidden>
   <div class="card bg-base-100"><div class="card-body gap-3">
    <h2 class="card-title">Utenti</h2>
-   <p class="opacity-80">Chi è in questo elenco può entrare con il proprio account Google. Amministratore: vede e modifica tutto. Supervisore: vede tutto ma non modifica. Staff: vede arrivi, partenze e piano lavoro, senza importi, telefoni e richieste in attesa, e segna lavori fatti e ore.</p>
+   <p class="opacity-80">Chi è in questo elenco può entrare con il proprio account Google oppure con il link che riceve via email. Lo staff vede solo le attività assegnate al suo nome operatore e segna solo le sue ore. Amministratore: vede e modifica tutto. Supervisore: vede tutto ma non modifica. Staff: vede arrivi, partenze e piano lavoro, senza importi, telefoni e richieste in attesa, e segna lavori fatti e ore.</p>
    <div id="ulist" class="grid gap-2"></div>
    <form id="uform" class="edit" class="flex flex-wrap gap-2 items-end">
     <label class="form-control grow"><span class="text-sm opacity-70">Email Google</span><input id="uemail" type="email" required class="input w-full" placeholder="nome@gmail.com"></label>
+    <label class="form-control"><span class="text-sm opacity-70">Operatore</span><select id="uop" class="select"><option value="">nessuno</option></select></label>
     <label class="form-control"><span class="text-sm opacity-70">Ruolo</span><select id="urole" class="select"><option value="staff">Staff</option><option value="supervisore">Supervisore</option><option value="admin">Amministratore</option></select></label>
     <button class="btn btn-primary">Aggiungi</button>
    </form>
@@ -174,8 +183,8 @@ input,select{font-size:16px!important}
 <script type="module">
 import { firebaseConfig } from './config.js';
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js';
-import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, onAuthStateChanged, signOut } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
-import { getFirestore, collection, doc, onSnapshot, setDoc, deleteDoc, writeBatch, getDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js';
+import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, onAuthStateChanged, signOut, sendSignInLinkToEmail, isSignInWithEmailLink, signInWithEmailLink } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
+import { getFirestore, collection, doc, onSnapshot, setDoc, deleteDoc, writeBatch, getDoc, serverTimestamp, query, where } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js';
 
 const $=i=>document.getElementById(i);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -197,7 +206,9 @@ const when=s=>{const n=daysTo(s);return n===0?'oggi':n===1?'domani':n>1?'tra '+n
 const S={apts:[],req:[],lav:{},users:[],meta:null,role:null,user:null,opq:[]};
 let P=(()=>{try{const v=localStorage.getItem('lm-periodo');return v==='tutte'?Infinity:(+v||14)}catch(e){return 14}})();
 const PER=()=>P===Infinity?'in programma':'nei prossimi '+P+' giorni';
-S.ass={};S.ops=null;
+S.ass={};S.ops=null;S.myOp='';
+const isStaff=()=>S.role==='staff';
+const sigla=r=>'ID'+String(r.id).padStart(2,'0')+' '+String(r.nome||'').trim().split(/\s+/).slice(0,2).map(w=>w.slice(0,3)).map(w=>w.charAt(0).toUpperCase()+w.slice(1).toLowerCase()).join('');
 let off=0,filt='attive',unsubs=[];
 const isAdmin=()=>S.role==='admin'||S.role==='supervisore';
 const canEdit=()=>S.role==='admin';
@@ -211,12 +222,17 @@ function cell(ap,d){
   if(k>=r.checkin&&k<r.checkout)return{cls:r.stato==='In attesa'?'w':chan(r.canale),r};
  }
  const st=pd(ap.start);let ch='F';
- if(st&&ap.avail){const i=Math.round((d-st)/864e5);if(i>=0&&i<ap.avail.length)ch=ap.avail[i]}
- return{cls:ch==='C'?'C':ch==='O'?'O':''};
+ const src=isStaff()&&ap.occ?ap.occ:ap.avail;
+ if(st&&src){const i=Math.round((d-st)/864e5);if(i>=0&&i<src.length)ch=src[i]}
+ return{cls:ch==='C'?'C':(ch==='O'||ch==='B')?'O':''};
 }
 const conf=()=>S.req.filter(r=>r.stato==='Confermata');
 const hours=(app,t)=>S.apts.find(a=>a.name===app)?.hours?.[t]?.join('–')||'';
 function tasks(){
+ const ORD={prep:0,in:1,out:2,lav:3};
+ if(isStaff())return Object.entries(S.ass).filter(([k,a])=>a.operatore===S.myOp&&a.data).map(([k,a])=>({k,d:a.data,t:k.split('-').pop(),a:a.attivita,same:!!a.cambio,
+  r:{id:a.prenotazione,appartamento:a.appartamento,nome:a.sigla||('ID'+a.prenotazione),ospiti:a.ospiti??''}})).filter(x=>ORD[x.t]!=null)
+  .sort((a,b)=>a.d.localeCompare(b.d)||ORD[a.t]-ORD[b.t]);
  const out=[],c=conf();
  for(const r of c){
   const same=c.some(x=>x.appartamento===r.appartamento&&x.checkout===r.checkin);
@@ -225,12 +241,24 @@ function tasks(){
   out.push({k:r.id+'-prep',d:ymd(add(pd(r.checkin),same?0:-1)),t:'prep',a:'Preparazione',r,same});
   out.push({k:r.id+'-in',d:r.checkin,t:'in',a:'Check-in',r});
  }
- const ORD={prep:0,in:1,out:2,lav:3};
  return out.sort((a,b)=>a.d.localeCompare(b.d)||ORD[a.t]-ORD[b.t]||String(a.r.id).localeCompare(String(b.r.id)));
 }
 
 /* ---------- viste ---------- */
+function renderOggiStaff(){
+ const mine=tasks().filter(x=>x.d>=T&&daysTo(x.d)<P);
+ const done=mine.filter(x=>S.lav[x.k]?.fatto).length;
+ const ore=tasks().filter(x=>x.d<=T&&daysTo(x.d)>-31).reduce((s,x)=>s+(Number(S.lav[x.k]?.ore)||0),0);
+ const k=[[mine.length-done,'attività da fare '+PER()],[done,'già fatte '+PER()],[String(ore).replace('.',','),'ore segnate negli ultimi 30 giorni']];
+ $('kpis').innerHTML=(S.myOp?'':'<div class="col-span-2 md:col-span-4 alert alert-warning">Il tuo account non è ancora collegato a un nome operatore: chiedi all\'amministratore.</div>')+k.map(([v,l])=>`<div class="card bg-base-100"><div class="card-body p-4 gap-0"><div class="text-3xl font-light">${esc(v)}</div><div class="text-sm opacity-70">${esc(l)}</div></div></div>`).join('');
+ $('dtitle').textContent='I miei impegni '+PER();
+ const col={out:'badge-primary',lav:'badge-secondary',prep:'badge-info',in:'badge-accent'};
+ const by={};mine.forEach(x=>(by[x.d]??=[]).push(x));const ds=Object.keys(by).sort();
+ $('days').innerHTML=ds.length?ds.map(d=>`<div class="card bg-base-100 ${d===T?'ring-2 ring-accent':''}"><div class="card-body p-4"><div class="font-bold">${esc(fd(pd(d)))} <span class="font-normal opacity-60">${esc(when(d))}</span></div>${by[d].map(x=>`<div class="flex flex-wrap items-center gap-2 py-1"><span class="badge ${col[x.t]}">${esc(x.a)}</span><b>${esc(x.r.appartamento)}</b><span>${esc(x.r.nome)}${x.r.ospiti?' · '+esc(x.r.ospiti)+' ospiti':''}</span><span class="opacity-60 text-sm">${x.t==='in'||x.t==='out'?esc(hours(x.r.appartamento,x.t)):x.t==='prep'&&x.same?'cambio in giornata':''}</span>${S.lav[x.k]?.fatto?'<span class="text-success text-sm">fatto</span>':''}</div>`).join('')}</div></div>`).join(''):'<div class="card bg-base-100"><div class="card-body p-5 opacity-70">Nessun impegno assegnato a te nel periodo.</div></div>';
+ $('next').innerHTML='';
+}
 function renderOggi(){
+ if(isStaff())return renderOggiStaff();
  const c=conf(),wait=S.req.filter(r=>r.stato==='In attesa'&&r.checkout>=T);
  const hosted=c.filter(r=>r.checkin<=T&&r.checkout>T).length;
  const ins30=c.filter(r=>daysTo(r.checkin)>=0&&daysTo(r.checkin)<P).length;
@@ -292,10 +320,10 @@ function renderPlan(){
  $('plist').innerHTML=ds.length?ds.map(d=>`<div class="card bg-base-100"><div class="card-body p-4 gap-3"><div class="font-bold">${esc(fd(pd(d)))} <span class="font-normal opacity-60">${esc(when(d))}</span></div>${by[d].map(x=>{const l=S.lav[x.k]||{};return `<div class="flex flex-wrap items-center gap-2 border-t border-base-300 pt-2">
   <label class="flex items-center gap-2 cursor-pointer min-h-11"><input type="checkbox" class="checkbox checkbox-success" data-k="${esc(x.k)}" ${l.fatto?'checked':''} ${S.role==='supervisore'?'disabled':''} aria-label="Fatto"><span class="badge ${col[x.t]}">${esc(x.a)}</span></label>
   <b>${esc(x.r.appartamento)}</b>
-  <span class="opacity-80">${x.t==='out'?esc(x.r.nome)+' parte':x.t==='in'?esc(x.r.nome)+' arriva, '+esc(x.r.ospiti)+' ospiti':'per '+esc(x.r.nome)+', '+esc(x.r.ospiti)+' ospiti'}</span>
+  <span class="opacity-80">${x.t==='out'?esc(x.r.nome)+' parte':x.t==='in'?esc(x.r.nome)+' arriva'+(x.r.ospiti?', '+esc(x.r.ospiti)+' ospiti':''):'per '+esc(x.r.nome)+(x.r.ospiti?', '+esc(x.r.ospiti)+' ospiti':'')}</span>
   <span class="opacity-60 text-sm">${x.t==='prep'?(x.same?'cambio in giornata':''):x.t==='lav'?'':esc(hours(x.r.appartamento,x.t))}</span>
   <span class="text-sm ${S.ass[x.k]?.operatore?'':'text-warning'}">${esc(S.ass[x.k]?.operatore||'da assegnare')}</span>
-  <button class="btn btn-xs btn-ghost" data-r="${esc(x.r.id)}">Apri</button>
+  ${isStaff()?'':`<button class="btn btn-xs btn-ghost" data-r="${esc(x.r.id)}">Apri</button>`}
   <label class="ml-auto flex items-center gap-1 text-sm">Ore <input type="number" min="0" step="0.25" class="input input-sm w-20" data-h="${esc(x.k)}" value="${esc(l.ore??'')}" ${S.role==='supervisore'?'disabled':''}></label>
   ${l.operatore?`<span class="text-sm opacity-60 w-full">${l.fatto?'Fatto':'Aggiornato'} da ${esc(l.operatore)}</span>`:''}
  </div>`}).join('')}</div></div>`).join(''):'<div class="card bg-base-100"><div class="card-body p-5 opacity-70">Nessuna attività in programma nel periodo scelto.</div></div>';
@@ -303,7 +331,8 @@ function renderPlan(){
 
 function renderAdmin(){
  if(!isAdmin())return;
- $('ulist').innerHTML=S.users.length?S.users.map(u=>`<div class="flex flex-wrap items-center gap-2"><span class="grow">${esc(u.id)}</span><span class="badge ${u.ruolo==='admin'?'badge-primary':u.ruolo==='supervisore'?'badge-secondary':'badge-info'}">${u.ruolo==='admin'?'Amministratore':u.ruolo==='supervisore'?'Supervisore':'Staff'}</span>${u.id===S.user.email.toLowerCase()?'<span class="text-sm opacity-60">tu</span>':canEdit()?`<button class="btn btn-sm btn-ghost" data-del="${esc(u.id)}">Rimuovi</button>`:''}</div>`).join(''):'<span class="opacity-70">Nessun utente.</span>';
+ const uo=$('uop');if(uo&&uo.options.length<=1)uo.innerHTML='<option value="">nessuno</option>'+[...ops()].sort((a,b)=>a.localeCompare(b,'it')).map(o=>`<option>${esc(o)}</option>`).join('');
+ $('ulist').innerHTML=S.users.length?S.users.map(u=>`<div class="flex flex-wrap items-center gap-2"><span class="grow">${esc(u.id)}</span><span class="badge ${u.ruolo==='admin'?'badge-primary':u.ruolo==='supervisore'?'badge-secondary':'badge-info'}">${u.ruolo==='admin'?'Amministratore':u.ruolo==='supervisore'?'Supervisore':'Staff'}</span>${canEdit()?`<select class="select select-sm" data-uop="${esc(u.id)}" aria-label="Nome operatore di ${esc(u.id)}"><option value="">nessun operatore</option>${[...new Set([...ops(),u.operatore].filter(Boolean))].sort((a,b)=>a.localeCompare(b,'it')).map(o=>`<option ${o===u.operatore?'selected':''}>${esc(o)}</option>`).join('')}</select>`:`<span class="text-sm">${esc(u.operatore||'')}</span>`}${u.id===S.user.email.toLowerCase()?'<span class="text-sm opacity-60">tu</span>':canEdit()?`<button class="btn btn-sm btn-ghost" data-del="${esc(u.id)}">Rimuovi</button>`:''}</div>`).join(''):'<span class="opacity-70">Nessun utente.</span>';
 }
 
 
@@ -311,6 +340,7 @@ function renderAdmin(){
 const OPS_DEF=['Viktorya','Valentyna','Arianna','Massimiliano'];
 const ops=()=>S.ops?.length?S.ops:OPS_DEF;
 function openDetail(id){
+ if(isStaff())return;
  const r=S.req.find(x=>String(x.id)===String(id));if(!r)return;
  const tk=tasks().filter(x=>String(x.r.id)===String(id)).sort((a,b)=>({prep:0,in:1,out:2,lav:3})[a.t]-({prep:0,in:1,out:2,lav:3})[b.t]);
  const col={out:'badge-primary',lav:'badge-secondary',prep:'badge-info',in:'badge-accent'};
@@ -413,12 +443,34 @@ if(!configured){
   try{await signInWithPopup(auth,prov)}
   catch(e){if(/popup/.test(e.code||''))await signInWithRedirect(auth,prov);else $('lerr').textContent='Accesso non riuscito: '+(e.code||e.message)}
  };
+ // Accesso con link via email (senza account Google): l'email viene verificata dal link stesso.
+ const linkUrl=location.origin+location.pathname;
+ $('lform').onsubmit=async e=>{
+  e.preventDefault();$('lerr').textContent='';$('lmsg').textContent='';
+  const em=$('lemail').value.trim().toLowerCase();if(!em)return;
+  if(isSignInWithEmailLink(auth,location.href)){
+   try{await signInWithEmailLink(auth,em,location.href);try{localStorage.removeItem('lm-email')}catch(x){}history.replaceState(null,'',linkUrl)}
+   catch(err){$('lerr').textContent='Link non valido o scaduto: chiedine uno nuovo. ('+(err.code||err.message)+')';history.replaceState(null,'',linkUrl);$('lsend').textContent='Inviami il link per entrare'}
+   return;
+  }
+  $('lsend').disabled=true;
+  try{await sendSignInLinkToEmail(auth,em,{url:linkUrl,handleCodeInApp:true});try{localStorage.setItem('lm-email',em)}catch(x){}
+   $('lmsg').textContent='Ti ho mandato una email a '+em+'. Aprila da questo telefono e tocca il link per entrare. Controlla anche nello spam.'}
+  catch(err){$('lerr').textContent='Invio non riuscito: '+(err.code||err.message)}
+  $('lsend').disabled=false;
+ };
+ if(isSignInWithEmailLink(auth,location.href)){
+  let em=null;try{em=localStorage.getItem('lm-email')}catch(x){}
+  if(em){signInWithEmailLink(auth,em,location.href).then(()=>{try{localStorage.removeItem('lm-email')}catch(x){}history.replaceState(null,'',linkUrl)}).catch(err=>{$('lerr').textContent='Link non valido o scaduto: chiedine uno nuovo. ('+(err.code||err.message)+')';history.replaceState(null,'',linkUrl)})}
+  else{$('lmsg').textContent='Per completare l\'accesso scrivi di nuovo la tua email e premi Entra.';$('lsend').textContent='Entra'}
+ }
 
- saveAss=(x,op)=>setDoc(doc(db,'assegnazioni',x.k),{operatore:op,data:x.d,appartamento:x.r.appartamento,attivita:x.a,prenotazione:x.r.id,aggiornato:serverTimestamp()});
+ const assData=x=>({data:x.d,appartamento:x.r.appartamento,attivita:x.a,prenotazione:x.r.id,sigla:sigla(x.r),ospiti:x.r.ospiti??null,cambio:!!x.same});
+ saveAss=(x,op)=>setDoc(doc(db,'assegnazioni',x.k),{operatore:op,...assData(x),aggiornato:serverTimestamp()});
  const lavSave=async(k,patch)=>{
   const x=tasks().find(t=>t.k===k);if(!x)return;
   const cur=S.lav[k]||{};
-  await setDoc(doc(db,'lavori',k),{data:x.d,appartamento:x.r.appartamento,attivita:x.a,prenotazione:x.r.id,fatto:!!cur.fatto,ore:cur.ore??null,...patch,operatore:S.user.displayName||S.user.email,email:S.user.email.toLowerCase(),aggiornato:serverTimestamp()});
+  await setDoc(doc(db,'lavori',k),{data:x.d,appartamento:x.r.appartamento,attivita:x.a,prenotazione:x.r.id,fatto:!!cur.fatto,ore:cur.ore??null,...patch,operatore:isStaff()?S.myOp:(S.ass[k]?.operatore||S.myOp||S.user.displayName||S.user.email),email:S.user.email.toLowerCase(),aggiornato:serverTimestamp()});
  };
  $('plist').addEventListener('change',e=>{
   const c=e.target.closest('[data-k]');if(c)lavSave(c.dataset.k,{fatto:c.checked}).catch(err=>alertMsg(err));
@@ -429,10 +481,11 @@ if(!configured){
  $('uform').onsubmit=async e=>{
   e.preventDefault();
   const em=$('uemail').value.trim().toLowerCase();if(!em)return;
-  await setDoc(doc(db,'ruoli',em),{ruolo:$('urole').value,aggiunto:serverTimestamp()});
+  await setDoc(doc(db,'ruoli',em),{ruolo:$('urole').value,operatore:$('uop').value,aggiunto:serverTimestamp()});
   $('uemail').value='';
  };
  $('ulist').onclick=async e=>{const b=e.target.closest('[data-del]');if(b)await deleteDoc(doc(db,'ruoli',b.dataset.del))};
+ $('ulist').onchange=async e=>{const sel=e.target.closest('[data-uop]');if(sel)await setDoc(doc(db,'ruoli',sel.dataset.uop),{operatore:sel.value},{merge:true}).catch(alertMsg)};
 
  $('ifile').onchange=async e=>{
   const f=e.target.files[0];if(!f)return;
@@ -457,7 +510,17 @@ if(!configured){
     [...ops.map(o=>['set',...o]),...del.map(o=>['del',...o])].slice(i,i+400).forEach(([k,c,id,data])=>k==='set'?b.set(doc(db,c,id),data):b.delete(doc(db,c,id)));
     await b.commit();
    }
+   // occupazione senza dati delle prenotazioni, per il calendario dello staff
+   for(const a of j.apts||[]){
+    if(!a.start||!a.avail)continue;const st=pd(a.start);const occ=[...a.avail];
+    for(const r of (j.richieste||[]).filter(r=>r.stato==='Confermata'&&r.appartamento===a.name))
+     for(let d=pd(r.checkin);d<pd(r.checkout);d=add(d,1)){const i=Math.round((d-st)/864e5);if(i>=0&&i<occ.length)occ[i]='B'}
+    await setDoc(doc(db,'apts',a.name),{occ:occ.join('')},{merge:true});
+   }
    await setDoc(doc(db,'meta','info'),{aggiornato:new Date().toISOString(),fonte:j.fonte||nome||'',generato:j.generato||null});
+   // aggiorna date e dati delle attività già assegnate (cambi di date dal planner)
+   await new Promise(r=>setTimeout(r,800));
+   for(const x of tasks())if(S.ass[x.k]?.operatore){const a=assData(x),o=S.ass[x.k];if(Object.keys(a).some(k=>String(a[k]??'')!==String(o[k]??'')))await setDoc(doc(db,'assegnazioni',x.k),a,{merge:true})}
    if(j.operatori)await setDoc(doc(db,'meta','operatori'),{nomi:j.operatori});
    return (j.richieste||[]).length;
  }
@@ -477,24 +540,31 @@ if(!configured){
   if(!u){$('upd').textContent='';$('who').textContent='';$('v-login').hidden=false;route();return}
   $('who').innerHTML=esc(u.email)+' · <button id="out" class="underline">Esci</button>';
   $('out').onclick=()=>signOut(auth);
-  let r=null;
-  try{const s=await getDoc(doc(db,'ruoli',u.email.toLowerCase()));r=s.exists()?s.data().ruolo:null}catch(e){}
+  let r=null;S.myOp='';
+  try{const s=await getDoc(doc(db,'ruoli',u.email.toLowerCase()));r=s.exists()?s.data().ruolo:null;S.myOp=s.exists()?(s.data().operatore||''):''}catch(e){}
   if(!['admin','supervisore','staff'].includes(r)){$('v-login').hidden=false;$('lerr').textContent='Questo account non è abilitato. Chiedi a un amministratore di aggiungere '+u.email+'.';$('upd').textContent='';route();return}
   S.role=r;
   document.body.classList.toggle('staff',r==='staff');document.body.classList.toggle('sup',r==='supervisore');
   $('v-login').hidden=true;$('nav').hidden=false;
   const on=(c,fn)=>unsubs.push(onSnapshot(collection(db,c),s=>{fn(s.docs);render()},e=>{$('upd').textContent='Errore nel leggere '+c+': '+e.code}));
   on('apts',d=>{S.apts=d.map(x=>x.data()).sort((a,b)=>(a.ordine??9)-(b.ordine??9))});
-  on('lavori',d=>{S.lav=Object.fromEntries(d.map(x=>[x.id,x.data()]))});
-  on('assegnazioni',d=>{S.ass=Object.fromEntries(d.map(x=>[x.id,x.data()]))});
+  const onq=(c,q,fn)=>unsubs.push(onSnapshot(q,s=>{fn(s.docs);render()},e=>{$('upd').textContent='Errore nel leggere '+c+': '+e.code}));
+  if(r==='staff'){
+   // lo staff riceve solo le proprie assegnazioni e i propri lavori (lo impongono anche le regole del database)
+   if(S.myOp){
+    onq('assegnazioni',query(collection(db,'assegnazioni'),where('operatore','==',S.myOp)),d=>{S.ass=Object.fromEntries(d.map(x=>[x.id,x.data()]))});
+    onq('lavori',query(collection(db,'lavori'),where('operatore','==',S.myOp)),d=>{S.lav=Object.fromEntries(d.map(x=>[x.id,x.data()]))});
+   }
+  }else{
+   on('lavori',d=>{S.lav=Object.fromEntries(d.map(x=>[x.id,x.data()]))});
+   on('assegnazioni',d=>{S.ass=Object.fromEntries(d.map(x=>[x.id,x.data()]))});
+  }
   unsubs.push(onSnapshot(doc(db,'meta','operatori'),s=>{S.ops=s.exists()?s.data().nomi:null;render()},()=>{}));
   if(r!=='staff'){
    on('richieste',d=>{S.req=d.map(x=>x.data())});
    on('staff',d=>{S.staffIds=d.map(x=>x.id)});
    on('operazioni',d=>{S.opq=d.map(x=>({id:x.id,...x.data()}))});
    on('ruoli',d=>{S.users=d.map(x=>({id:x.id,...x.data()})).sort((a,b)=>a.id.localeCompare(b.id))});
-  }else{
-   on('staff',d=>{S.req=d.map(x=>({...x.data(),stato:'Confermata'}))});
   }
   unsubs.push(onSnapshot(doc(db,'meta','info'),s=>{const m=s.exists()?s.data():null;$('upd').textContent=m?.aggiornato?'Dati del planner al '+new Date(m.aggiornato).toLocaleString('it-IT',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'Nessun dato importato'}));
   route();render();
