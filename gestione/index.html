@@ -368,6 +368,13 @@ if(!configured){
   const m=$('imsg');m.textContent='Importazione in corso…';
   try{
    const j=JSON.parse(await f.text());
+   await importData(j,f.name);
+   m.innerHTML=`<div class="alert alert-success">Importati ${esc((j.richieste||[]).length)} richieste, ${esc((j.apts||[]).length)} appartamenti.</div>`;
+  }catch(err){m.innerHTML=`<div class="alert alert-error">File non valido: ${esc(err.message)}</div>`}
+  e.target.value='';
+ };
+ // Importazione dei dati del planner (usata dal file e, per l'amministratore, da window.lmImport). Le regole Firestore consentono la scrittura solo agli admin.
+ async function importData(j,nome){
    const ops=[];
    for(const a of j.apts||[])ops.push(['apts',a.name,a]);
    for(const r of j.richieste||[])ops.push(['richieste',String(r.id),r]);
@@ -379,11 +386,11 @@ if(!configured){
     [...ops.map(o=>['set',...o]),...del.map(o=>['del',...o])].slice(i,i+400).forEach(([k,c,id,data])=>k==='set'?b.set(doc(db,c,id),data):b.delete(doc(db,c,id)));
     await b.commit();
    }
-   await setDoc(doc(db,'meta','info'),{aggiornato:new Date().toISOString(),fonte:j.fonte||f.name,generato:j.generato||null});
-   m.innerHTML=`<div class="alert alert-success">Importati ${esc((j.richieste||[]).length)} richieste, ${esc((j.apts||[]).length)} appartamenti.</div>`;
-  }catch(err){m.innerHTML=`<div class="alert alert-error">File non valido: ${esc(err.message)}</div>`}
-  e.target.value='';
- };
+   await setDoc(doc(db,'meta','info'),{aggiornato:new Date().toISOString(),fonte:j.fonte||nome||'',generato:j.generato||null});
+   if(j.operatori)await setDoc(doc(db,'meta','operatori'),{nomi:j.operatori});
+   return (j.richieste||[]).length;
+ }
+ window.lmImport=j=>importData(j,'import');
 
  onAuthStateChanged(auth,async u=>{
   unsubs.forEach(f=>f());unsubs=[];
