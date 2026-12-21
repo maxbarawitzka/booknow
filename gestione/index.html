@@ -195,7 +195,8 @@ const daysTo=s=>Math.round((pd(s)-today)/864e5);
 const when=s=>{const n=daysTo(s);return n===0?'oggi':n===1?'domani':n>1?'tra '+n+' giorni':''};
 
 const S={apts:[],req:[],lav:{},users:[],meta:null,role:null,user:null,opq:[]};
-let P=(()=>{try{return +localStorage.getItem('lm-periodo')||14}catch(e){return 14}})();
+let P=(()=>{try{const v=localStorage.getItem('lm-periodo');return v==='tutte'?Infinity:(+v||14)}catch(e){return 14}})();
+const PER=()=>P===Infinity?'in programma':'nei prossimi '+P+' giorni';
 S.ass={};S.ops=null;
 let off=0,filt='attive',unsubs=[];
 const isAdmin=()=>S.role==='admin'||S.role==='supervisore';
@@ -232,19 +233,19 @@ function renderOggi(){
  const c=conf(),wait=S.req.filter(r=>r.stato==='In attesa'&&r.checkout>=T);
  const hosted=c.filter(r=>r.checkin<=T&&r.checkout>T).length;
  const ins30=c.filter(r=>daysTo(r.checkin)>=0&&daysTo(r.checkin)<P).length;
- let busy=0,open=0;for(const ap of S.apts)for(let i=0;i<P;i++){const x=cell(ap,add(today,i)).cls;if(x==='C')continue;open++;if(x&&x!=='w')busy++}
+ let busy=0,open=0;for(const ap of S.apts)for(let i=0;i<Math.min(P,365);i++){const x=cell(ap,add(today,i)).cls;if(x==='C')continue;open++;if(x&&x!=='w')busy++}
  const todo=tasks().filter(x=>x.d>=T&&daysTo(x.d)<P&&!S.lav[x.k]?.fatto).length;
- const k=[[hosted,'occupati stanotte'],[ins30,'arrivi nei prossimi '+P+' giorni'],[open?Math.round(busy/open*100)+'%':'–','notti occupate nei prossimi '+P+' giorni'],[todo,'lavori da fare nei prossimi '+P+' giorni']];
+ const k=[[hosted,'occupati stanotte'],[ins30,'arrivi '+PER()],[open?Math.round(busy/open*100)+'%':'–','notti occupate '+(P===Infinity?'nei prossimi 12 mesi':PER())],[todo,'lavori da fare '+PER()]];
  if(isAdmin())k.push([wait.length,'richieste in attesa']);
  $('kpis').innerHTML=k.map(([v,l])=>`<div class="card bg-base-100"><div class="card-body p-4 gap-0"><div class="text-3xl font-light">${esc(v)}</div><div class="text-sm opacity-70">${esc(l)}</div></div></div>`).join('');
  const tk=tasks().filter(x=>(x.t==='in'||x.t==='out')&&x.d>=T&&daysTo(x.d)<P);
- $('dtitle').textContent='Arrivi e partenze, prossimi '+P+' giorni';
+ $('dtitle').textContent='Arrivi e partenze '+PER();
 
  const by={};tk.forEach(x=>(by[x.d]??=[]).push(x));
  const ds=Object.keys(by).sort();
  $('days').innerHTML=ds.length?ds.map(d=>`<div class="card bg-base-100 ${d===T?'ring-2 ring-accent':''}"><div class="card-body p-4"><div class="font-bold">${esc(fd(pd(d)))} <span class="font-normal opacity-60">${esc(when(d))}</span></div>${by[d].map(x=>`<div class="flex flex-wrap items-center gap-2 cursor-pointer rounded-lg hover:bg-base-200 py-1" data-r="${esc(x.r.id)}" tabindex="0" role="button"><span class="badge ${x.t==='in'?'badge-accent':'badge-primary'}">${x.t==='in'?'Check-in':'Check-out'}</span><b>${esc(x.r.appartamento)}</b><span>${esc(x.r.nome)} · ${esc(x.r.ospiti)} ospiti</span><span class="opacity-60 text-sm">${esc(hours(x.r.appartamento,x.t))}</span><span class="text-sm ${S.ass[x.k]?.operatore?'':'text-warning'}">· ${esc(S.ass[x.k]?.operatore||'da assegnare')}</span></div>`).join('')}</div></div>`).join(''):'<div class="card bg-base-100"><div class="card-body p-5 opacity-70">Nessun arrivo o partenza nel periodo.</div></div>';
- const nx=c.filter(r=>r.checkin>=T).sort((a,b)=>a.checkin.localeCompare(b.checkin)).slice(0,4);
- $('next').innerHTML=nx.length?nx.map(r=>card(r)).join(''):'<div class="opacity-70">Nessun arrivo in programma.</div>';
+ const nx=c.filter(r=>r.checkin>=T&&daysTo(r.checkin)<P).sort((a,b)=>a.checkin.localeCompare(b.checkin));
+ $('next').innerHTML=nx.length?nx.map(r=>card(r)).join(''):'<div class="opacity-70">Nessun arrivo '+(P===Infinity?'in programma':'nel periodo scelto')+'.</div>';
 }
 
 function card(r,full){
@@ -369,7 +370,7 @@ $('opform').onsubmit=async e=>{e.preventDefault();const f=e.target,t=f.dataset.t
  try{await sendOp(t,p);f.hidden=true;$('opmsg').textContent='Messa in coda: '+OPT[t]+'.'}catch(err){$('opmsg').textContent='Non salvata: '+(err.code||err.message)}};
 $('oplist').onclick=async e=>{const b=e.target.closest('[data-opdel]');if(!b)return;try{await cancelOp(b.dataset.opdel)}catch(err){$('opmsg').textContent='Non annullata: '+(err.code||err.message)}};
 
-function renderPer(){$('per').innerHTML=[7,14,30].map(n=>`<button role="tab" class="tab ${P===n?'tab-active':'text-[#cfe6f7]'}" data-p="${n}" aria-selected="${P===n}">${n} giorni</button>`).join('')}
+function renderPer(){$('per').innerHTML=[7,14,30,Infinity].map(n=>`<button role="tab" class="tab ${P===n?'tab-active':'text-[#cfe6f7]'}" data-p="${n===Infinity?'tutte':n}" aria-selected="${P===n}">${n===Infinity?'Tutte':n+' giorni'}</button>`).join('')}
 function render(){renderPer();renderOggi();renderCal();renderReq();renderPlan();renderOps();renderAdmin()}
 
 /* ---------- navigazione ---------- */
@@ -383,7 +384,7 @@ function route(){
 }
 $('nav').onclick=e=>{const b=e.target.closest('button');if(b){location.hash=b.dataset.v;scrollTo(0,0)}};
 addEventListener('hashchange',route);
-$('per').onclick=e=>{const b=e.target.closest('[data-p]');if(b){P=+b.dataset.p;try{localStorage.setItem('lm-periodo',P)}catch(x){}render()}};
+$('per').onclick=e=>{const b=e.target.closest('[data-p]');if(b){P=b.dataset.p==='tutte'?Infinity:+b.dataset.p;try{localStorage.setItem('lm-periodo',b.dataset.p)}catch(x){}render()}};
 $('prev').onclick=()=>{off--;renderCal()};
 $('nxt').onclick=()=>{off++;renderCal()};
 $('now').onclick=()=>{off=0;renderCal()};
