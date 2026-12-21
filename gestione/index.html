@@ -224,7 +224,7 @@ function renderOggi(){
  const ds=Object.keys(by).sort();
  $('days').innerHTML=ds.length?ds.map(d=>`<div class="card bg-base-100 ${d===T?'ring-2 ring-accent':''}"><div class="card-body p-4"><div class="font-bold">${esc(fd(pd(d)))} <span class="font-normal opacity-60">${esc(when(d))}</span></div>${by[d].map(x=>`<div class="flex flex-wrap items-center gap-2 cursor-pointer rounded-lg hover:bg-base-200 py-1" data-r="${esc(x.r.id)}" tabindex="0" role="button"><span class="badge ${x.t==='in'?'badge-accent':'badge-primary'}">${x.t==='in'?'Check-in':'Check-out'}</span><b>${esc(x.r.appartamento)}</b><span>${esc(x.r.nome)} · ${esc(x.r.ospiti)} ospiti</span><span class="opacity-60 text-sm">${esc(hours(x.r.appartamento,x.t))}</span><span class="text-sm ${S.ass[x.k]?.operatore?'':'text-warning'}">· ${esc(S.ass[x.k]?.operatore||'da assegnare')}</span></div>`).join('')}</div></div>`).join(''):'<div class="card bg-base-100"><div class="card-body p-5 opacity-70">Nessun arrivo o partenza nel periodo.</div></div>';
  const nx=c.filter(r=>r.checkin>=T).sort((a,b)=>a.checkin.localeCompare(b.checkin)).slice(0,4);
- $('next').innerHTML=nx.length?nx.map(card).join(''):'<div class="opacity-70">Nessun arrivo in programma.</div>';
+ $('next').innerHTML=nx.length?nx.map(r=>card(r)).join(''):'<div class="opacity-70">Nessun arrivo in programma.</div>';
 }
 
 function card(r,full){
@@ -259,7 +259,7 @@ function renderReq(){
  if(filt==='attive')r=r.filter(x=>(x.stato==='Confermata'||x.stato==='In attesa')&&x.checkout>=T);
  else if(filt!=='tutte')r=r.filter(x=>x.stato===filt);
  r.sort((a,b)=>String(a.checkin).localeCompare(String(b.checkin)));
- $('rlist').innerHTML=r.length?r.map(card).join(''):'<div class="card bg-base-100"><div class="card-body p-5 opacity-70">Nessuna richiesta in questo elenco.</div></div>';
+ $('rlist').innerHTML=r.length?r.map(r=>card(r)).join(''):'<div class="card bg-base-100"><div class="card-body p-5 opacity-70">Nessuna richiesta in questo elenco.</div></div>';
 }
 
 function renderPlan(){
