@@ -202,10 +202,9 @@ function renderOggi(){
  const hosted=c.filter(r=>r.checkin<=T&&r.checkout>T).length;
  const ins30=c.filter(r=>daysTo(r.checkin)>=0&&daysTo(r.checkin)<P).length;
  let busy=0,open=0;for(const ap of S.apts)for(let i=0;i<P;i++){const x=cell(ap,add(today,i)).cls;if(x==='C')continue;open++;if(x&&x!=='w')busy++}
- const fut=c.filter(r=>r.checkout>=T).reduce((s,r)=>s+(+r.netto||0),0);
  const todo=tasks().filter(x=>x.d>=T&&daysTo(x.d)<P&&!S.lav[x.k]?.fatto).length;
  const k=[[hosted,'occupati stanotte'],[ins30,'arrivi nei prossimi '+P+' giorni'],[open?Math.round(busy/open*100)+'%':'–','notti occupate nei prossimi '+P+' giorni'],[todo,'lavori da fare nei prossimi '+P+' giorni']];
- if(isAdmin())k.push([eur(fut),'netto delle prenotazioni future'],[wait.length,'richieste in attesa']);
+ if(isAdmin())k.push([wait.length,'richieste in attesa']);
  $('kpis').innerHTML=k.map(([v,l])=>`<div class="card bg-base-100"><div class="card-body p-4 gap-0"><div class="text-3xl font-light">${esc(v)}</div><div class="text-sm opacity-70">${esc(l)}</div></div></div>`).join('');
  const tk=tasks().filter(x=>x.t!=='prep'&&x.d>=T&&daysTo(x.d)<P);
  $('dtitle').textContent='Arrivi e partenze, prossimi '+P+' giorni';
