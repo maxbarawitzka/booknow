@@ -63,7 +63,7 @@ input,select{font-size:16px!important}
 <header class="hero-band">
  <div class="max-w-[1100px] mx-auto flex flex-wrap items-end justify-between gap-3">
   <div><h1 class="text-4xl md:text-5xl leading-none font-bold">Home Manager</h1><div class="text-lg font-light mt-1">Le Maree di Carloforte</div></div>
-  <div class="text-sm text-[#8fd3ff] text-right"><button id="snd" class="btn btn-sm btn-circle btn-ghost text-[#8fd3ff] mb-1" aria-pressed="true" aria-label="Suoni"></button><div id="upd">Caricamento…</div><div id="who"></div></div>
+  <div class="text-sm text-[#8fd3ff] text-right"><button id="snd" class="btn btn-sm btn-circle btn-ghost text-[#8fd3ff] mb-1" aria-pressed="true" aria-label="Suoni"></button><div id="per" role="tablist" aria-label="Periodo" class="tabs tabs-box tabs-sm bg-white/10 mb-1 justify-end"></div><div id="upd">Caricamento…</div><div id="who"></div></div>
  </div>
 </header>
 
@@ -78,7 +78,6 @@ input,select{font-size:16px!important}
  </section>
 
  <section id="v-oggi" hidden>
-  <div class="flex flex-wrap items-center gap-2 mb-3"><span class="opacity-70">Periodo</span><div id="per" role="tablist" class="tabs tabs-box"></div></div>
   <div id="kpis" class="grid grid-cols-2 md:grid-cols-4 gap-3"></div>
   <h2 class="text-xl font-bold mt-7 mb-3" id="dtitle">Arrivi e partenze</h2>
   <div id="days" class="grid gap-3"></div>
@@ -219,7 +218,7 @@ function renderOggi(){
  $('kpis').innerHTML=k.map(([v,l])=>`<div class="card bg-base-100"><div class="card-body p-4 gap-0"><div class="text-3xl font-light">${esc(v)}</div><div class="text-sm opacity-70">${esc(l)}</div></div></div>`).join('');
  const tk=tasks().filter(x=>(x.t==='in'||x.t==='out')&&x.d>=T&&daysTo(x.d)<P);
  $('dtitle').textContent='Arrivi e partenze, prossimi '+P+' giorni';
- $('per').innerHTML=[7,14,30].map(n=>`<button role="tab" class="tab ${P===n?'tab-active':''}" data-p="${n}" aria-selected="${P===n}">${n} giorni</button>`).join('');
+
  const by={};tk.forEach(x=>(by[x.d]??=[]).push(x));
  const ds=Object.keys(by).sort();
  $('days').innerHTML=ds.length?ds.map(d=>`<div class="card bg-base-100 ${d===T?'ring-2 ring-accent':''}"><div class="card-body p-4"><div class="font-bold">${esc(fd(pd(d)))} <span class="font-normal opacity-60">${esc(when(d))}</span></div>${by[d].map(x=>`<div class="flex flex-wrap items-center gap-2 cursor-pointer rounded-lg hover:bg-base-200 py-1" data-r="${esc(x.r.id)}" tabindex="0" role="button"><span class="badge ${x.t==='in'?'badge-accent':'badge-primary'}">${x.t==='in'?'Check-in':'Check-out'}</span><b>${esc(x.r.appartamento)}</b><span>${esc(x.r.nome)} · ${esc(x.r.ospiti)} ospiti</span><span class="opacity-60 text-sm">${esc(hours(x.r.appartamento,x.t))}</span><span class="text-sm ${S.ass[x.k]?.operatore?'':'text-warning'}">· ${esc(S.ass[x.k]?.operatore||'da assegnare')}</span></div>`).join('')}</div></div>`).join(''):'<div class="card bg-base-100"><div class="card-body p-5 opacity-70">Nessun arrivo o partenza nel periodo.</div></div>';
@@ -263,7 +262,7 @@ function renderReq(){
 }
 
 function renderPlan(){
- const tk=tasks().filter(x=>x.d>=ymd(add(today,-3)));
+ const tk=tasks().filter(x=>x.d>=ymd(add(today,-3))&&daysTo(x.d)<P);
  const by={};tk.forEach(x=>(by[x.d]??=[]).push(x));
  const ds=Object.keys(by).sort();
  const col={out:'badge-primary',lav:'badge-secondary',prep:'badge-info',in:'badge-accent'};
@@ -276,7 +275,7 @@ function renderPlan(){
   <button class="btn btn-xs btn-ghost" data-r="${esc(x.r.id)}">Apri</button>
   <label class="ml-auto flex items-center gap-1 text-sm">Ore <input type="number" min="0" step="0.25" class="input input-sm w-20" data-h="${esc(x.k)}" value="${esc(l.ore??'')}" ${S.role==='supervisore'?'disabled':''}></label>
   ${l.operatore?`<span class="text-sm opacity-60 w-full">${l.fatto?'Fatto':'Aggiornato'} da ${esc(l.operatore)}</span>`:''}
- </div>`}).join('')}</div></div>`).join(''):'<div class="card bg-base-100"><div class="card-body p-5 opacity-70">Nessuna attività in programma.</div></div>';
+ </div>`}).join('')}</div></div>`).join(''):'<div class="card bg-base-100"><div class="card-body p-5 opacity-70">Nessuna attività in programma nel periodo scelto.</div></div>';
 }
 
 function renderAdmin(){
@@ -301,7 +300,8 @@ $('dbody').addEventListener('change',async e=>{const s=e.target.closest('[data-a
  const x=tasks().find(t=>t.k===s.dataset.as);if(!x)return;
  try{await saveAss(x,s.value);$('asmsg').textContent='Salvato.'}catch(err){$('asmsg').textContent='Non salvato: '+(err.code||err.message)}});
 
-function render(){renderOggi();renderCal();renderReq();renderPlan();renderAdmin()}
+function renderPer(){$('per').innerHTML=[7,14,30].map(n=>`<button role="tab" class="tab ${P===n?'tab-active':'text-[#cfe6f7]'}" data-p="${n}" aria-selected="${P===n}">${n} giorni</button>`).join('')}
+function render(){renderPer();renderOggi();renderCal();renderReq();renderPlan();renderAdmin()}
 
 /* ---------- navigazione ---------- */
 const VIEWS=['oggi','calendario','richieste','piano','admin'];
@@ -314,7 +314,7 @@ function route(){
 }
 $('nav').onclick=e=>{const b=e.target.closest('button');if(b){location.hash=b.dataset.v;scrollTo(0,0)}};
 addEventListener('hashchange',route);
-$('per').onclick=e=>{const b=e.target.closest('[data-p]');if(b){P=+b.dataset.p;try{localStorage.setItem('lm-periodo',P)}catch(x){}renderOggi()}};
+$('per').onclick=e=>{const b=e.target.closest('[data-p]');if(b){P=+b.dataset.p;try{localStorage.setItem('lm-periodo',P)}catch(x){}render()}};
 $('prev').onclick=()=>{off--;renderCal()};
 $('nxt').onclick=()=>{off++;renderCal()};
 $('now').onclick=()=>{off=0;renderCal()};
