@@ -63,7 +63,7 @@ input,select{font-size:16px!important}
 <header class="hero-band">
  <div class="max-w-[1100px] mx-auto flex flex-wrap items-end justify-between gap-3">
   <div><h1 class="text-4xl md:text-5xl leading-none font-bold">Home Manager</h1><div class="text-lg font-light mt-1">Le Maree di Carloforte</div></div>
-  <div class="text-sm text-[#8fd3ff] text-right"><div id="upd">Caricamento…</div><div id="who"></div></div>
+  <div class="text-sm text-[#8fd3ff] text-right"><button id="snd" class="btn btn-xs btn-ghost text-[#8fd3ff] mb-1" aria-pressed="true">Suoni sì</button><div id="upd">Caricamento…</div><div id="who"></div></div>
  </div>
 </header>
 
@@ -413,6 +413,33 @@ if(!configured){
   unsubs.push(onSnapshot(doc(db,'meta','info'),s=>{const m=s.exists()?s.data():null;$('upd').textContent=m?.aggiornato?'Dati del planner al '+new Date(m.aggiornato).toLocaleString('it-IT',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'Nessun dato importato'}));
   route();render();
  });
+}
+</script>
+<script>
+{
+/* Suoni leggeri: passaggio del mouse e tocco sugli elementi cliccabili. Disattivabili dal pulsante in alto. */
+const SEL='[data-r],.btn,.tab,.dock button,.checkbox,select,td.c';
+let on=true;try{on=localStorage.getItem('lm-suoni')!=='0'}catch(e){}
+let ctx=null,last=null,lastT=0;
+const ac=()=>{try{ctx??=new (window.AudioContext||window.webkitAudioContext)();if(ctx.state==='suspended')ctx.resume()}catch(e){ctx=null}return ctx};
+function tone(f,dur,vol){
+ if(!on||!ctx||ctx.state!=='running')return;
+ const t=ctx.currentTime,o=ctx.createOscillator(),g=ctx.createGain();
+ o.type='sine';o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f*0.8,t+dur);
+ g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+0.008);g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+ o.connect(g).connect(ctx.destination);o.start(t);o.stop(t+dur+0.02);
+}
+document.addEventListener('pointerover',e=>{
+ if(e.pointerType!=='mouse')return;
+ const el=e.target.closest(SEL);if(!el||el===last)return;last=el;
+ const n=performance.now();if(n-lastT<60)return;lastT=n;tone(1400,0.04,0.025);
+});
+document.addEventListener('pointerout',e=>{if(last&&!last.contains(e.relatedTarget))last=null});
+document.addEventListener('pointerdown',e=>{ac();if(e.target.closest(SEL))tone(700,0.07,0.05)},true);
+const b=document.getElementById('snd');
+const paint=()=>{b.textContent=on?'Suoni sì':'Suoni no';b.setAttribute('aria-pressed',on)};
+b.onclick=()=>{on=!on;try{localStorage.setItem('lm-suoni',on?'1':'0')}catch(e){}paint();ac();tone(900,0.06,0.05)};
+paint();
 }
 </script>
 </body>
