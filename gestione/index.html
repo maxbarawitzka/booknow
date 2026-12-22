@@ -370,7 +370,7 @@ function rapporto(m){
 const hh=n=>String(Math.round(n*100)/100).replace('.',',');
 function renderMesi(){
  const ms=mesiDisponibili();
- if(!AMuser||!ms.includes(AM))AM=ms.find(m=>m<T.slice(0,7))||ms[0];
+ if(!AMuser||!ms.includes(AM))AM=ms.find(m=>m<=T.slice(0,7))||ms[0];
  $('amese').innerHTML=ms.map(m=>`<option value="${m}" ${AM===m?'selected':''}>${esc(nomeMese(m))}</option>`).join('');
  const st=S.mesi[AM];
  $('astato').innerHTML=st?`<span class="badge ${st.stato==='pagato'?'badge-success':'badge-neutral'}">${st.stato==='pagato'?'Pagato':'Chiuso'}</span>`:'<span class="badge badge-ghost">Aperto</span>';
