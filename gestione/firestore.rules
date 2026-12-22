@@ -27,6 +27,8 @@ service cloud.firestore {
     // nome operatore collegato all'utente (ruoli/{email}.operatore), es. "Viktorya"
     function mioOp() { return get(/databases/$(database)/documents/ruoli/$(email())).data.get('operatore', ''); }
     function soloStaff() { return abilitato() && ruolo() == 'staff' && mioOp() != ''; }
+    // mese chiuso = esiste mesi/{AAAA-MM}; la data dei lavori è una stringa AAAA-MM-GG
+    function meseChiuso(d) { return d is string && d.size() >= 7 && exists(/databases/$(database)/documents/mesi/$(d[0:7])); }
 
     match /ruoli/{mail} {
       allow read: if (request.auth != null && email() == mail) || vedeTutto();
@@ -54,16 +56,25 @@ service cloud.firestore {
       allow write: if admin();
     }
     match /lavori/{id} {
-      // lo staff legge e scrive solo i lavori delle attività assegnate a lui, a suo nome
+      // lo staff legge e scrive solo i lavori delle attività assegnate a lui, a suo nome.
+      // Nei mesi chiusi nessuno modifica (nemmeno l'amministratore): prima si riapre il mese.
       allow read: if vedeTutto() || (soloStaff() && resource.data.operatore == mioOp());
       allow create, update: if request.resource.data.keys().hasOnly(['data', 'appartamento', 'attivita', 'prenotazione', 'fatto', 'ore', 'operatore', 'email', 'aggiornato'])
         && request.resource.data.email == email()
+        && !meseChiuso(request.resource.data.data)
+        && (resource == null || !meseChiuso(resource.data.data))
         && (admin()
           || (soloStaff()
             && request.resource.data.operatore == mioOp()
             && get(/databases/$(database)/documents/assegnazioni/$(id)).data.operatore == mioOp()
+            && request.resource.data.data == get(/databases/$(database)/documents/assegnazioni/$(id)).data.data
             && (resource == null || resource.data.operatore == mioOp())));
-      allow delete: if admin();
+      allow delete: if admin() && !meseChiuso(resource.data.data);
+    }
+    match /mesi/{mese} {
+      // mesi chiusi o pagati: tutti gli utenti abilitati li vedono, solo l'amministratore chiude e riapre
+      allow read: if staff();
+      allow write: if admin() && mese.matches('^[0-9]{4}-[0-9]{2}$');
     }
     match /operazioni/{id} {
       allow read: if vedeTutto();
