@@ -240,7 +240,7 @@ const sigla=r=>'ID'+String(r.id).padStart(2,'0')+' '+String(r.nome||'').trim().s
 let off=0,filt='attive',unsubs=[];
 const isAdmin=()=>S.role==='admin'||S.role==='supervisore';
 const canEdit=()=>S.role==='admin';
-const canAssign=canEdit;let saveAss=null;
+const canAssign=canEdit;let saveAss=null,saveTipo=null;
 
 /* ---------- calcoli ---------- */
 function cell(ap,d){
@@ -273,7 +273,7 @@ function tasks(){
   const same=c.some(x=>x.appartamento===r.appartamento&&x.checkout===r.checkin);
   out.push({k:r.id+'-out',d:r.checkout,t:'out',a:'Check-out',r});
   out.push({k:r.id+'-lav',d:r.checkout,t:'lav',a:'Lavanderia',r});
-  out.push({k:r.id+'-prep',d:ymd(add(pd(r.checkin),same?0:-1)),t:'prep',a:'Pulizia/Prep',r,same});
+  out.push({k:r.id+'-prep',d:ymd(add(pd(r.checkin),same?0:-1)),t:'prep',a:S.ass[r.id+'-prep']?.tipo==='Solo pulizia'?'Solo pulizia':'Pulizia/Prep',r,same});
   out.push({k:r.id+'-in',d:r.checkin,t:'in',a:'Check-in',r});
  }
  return out.sort((a,b)=>a.d.localeCompare(b.d)||ORD[a.t]-ORD[b.t]||String(a.r.id).localeCompare(String(b.r.id)));
@@ -423,12 +423,15 @@ function openDetail(id){
  const r=S.req.find(x=>String(x.id)===String(id));if(!r)return;
  const tk=tasks().filter(x=>String(x.r.id)===String(id)).sort((a,b)=>({prep:0,in:1,out:2,lav:3})[a.t]-({prep:0,in:1,out:2,lav:3})[b.t]);
  const col={out:'badge-primary',lav:'badge-secondary',prep:'badge-info',in:'badge-accent',pul:'badge-warning'};
- $('dbody').innerHTML=card(r,true)+`<div class="card bg-base-100 mt-3"><div class="card-body p-4 gap-3"><h3 class="font-bold text-lg">Chi se ne occupa</h3>${tk.map(x=>{const a=S.ass[x.k]?.operatore||'';const l=S.lav[x.k]||{};return `<div class="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-2 items-center border-t border-base-300 pt-3"><div><span class="badge ${col[x.t]}">${esc(x.a)}</span><div class="text-sm mt-1">${esc(fd(pd(x.d)))} <span class="opacity-60">${x.t==='out'||x.t==='in'?esc(hours(x.r.appartamento,x.t)):x.t==='prep'&&x.same?'cambio in giornata':''}</span></div>${l.fatto?'<div class="text-sm text-success">Fatto'+(l.ore?' · '+esc(l.ore)+' h':'')+'</div>':''}</div>${canAssign()?`<select class="select w-full" data-as="${esc(x.k)}" aria-label="Operatore per ${esc(x.a)}"><option value="">da assegnare</option>${[...new Set([...ops(),a].filter(Boolean))].sort((x,y)=>x.localeCompare(y,'it')).map(o=>`<option ${o===a?'selected':''}>${esc(o)}</option>`).join('')}</select>`:`<b>${esc(a||'da assegnare')}</b>`}</div>`}).join('')}<p id="asmsg" class="text-sm opacity-70"></p></div></div>`;
- $('dlg').showModal();
+ $('dbody').innerHTML=card(r,true)+`<div class="card bg-base-100 mt-3"><div class="card-body p-4 gap-3"><h3 class="font-bold text-lg">Chi se ne occupa</h3>${tk.map(x=>{const a=S.ass[x.k]?.operatore||'';const l=S.lav[x.k]||{};return `<div class="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-2 items-center border-t border-base-300 pt-3"><div><span class="badge ${col[x.t]}">${esc(x.a)}</span><div class="text-sm mt-1">${esc(fd(pd(x.d)))} <span class="opacity-60">${x.t==='out'||x.t==='in'?esc(hours(x.r.appartamento,x.t)):x.t==='prep'&&x.same?'cambio in giornata':''}</span></div>${l.fatto?'<div class="text-sm text-success">Fatto'+(l.ore?' · '+esc(l.ore)+' h':'')+'</div>':''}${x.t==='prep'&&canAssign()?`<select class="select select-sm mt-2" data-tipo="${esc(x.k)}" aria-label="Tipo di lavoro"><option ${x.a==='Pulizia/Prep'?'selected':''}>Pulizia/Prep</option><option ${x.a==='Solo pulizia'?'selected':''}>Solo pulizia</option></select>`:''}</div>${canAssign()?`<select class="select w-full" data-as="${esc(x.k)}" aria-label="Operatore per ${esc(x.a)}"><option value="">da assegnare</option>${[...new Set([...ops(),a].filter(Boolean))].sort((x,y)=>x.localeCompare(y,'it')).map(o=>`<option ${o===a?'selected':''}>${esc(o)}</option>`).join('')}</select>`:`<b>${esc(a||'da assegnare')}</b>`}</div>`}).join('')}<p id="asmsg" class="text-sm opacity-70"></p></div></div>`;
+ if(!$('dlg').open)$('dlg').showModal();
 }
 document.addEventListener('click',e=>{const t=e.target.closest('[data-r]');if(t&&(t.tagName==='BUTTON'||!e.target.closest('a,button,select,input,summary,label'))){openDetail(t.dataset.r)}});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'){const t=e.target.closest('[data-r]');if(t&&t===e.target)openDetail(t.dataset.r)}});
-$('dbody').addEventListener('change',async e=>{const s=e.target.closest('[data-as]');if(!s)return;
+$('dbody').addEventListener('change',async e=>{const tp=e.target.closest('[data-tipo]');if(tp){
+  const k=tp.dataset.tipo,x0=tasks().find(t=>t.k===k);if(!x0)return;
+  try{await saveTipo(x0,tp.value);openDetail(x0.r.id);render();$('asmsg').textContent='Salvato: '+tp.value+'.'}catch(err){$('asmsg').textContent='Non salvato: '+(err.code||err.message)}return}
+ const s=e.target.closest('[data-as]');if(!s)return;
  const x=tasks().find(t=>t.k===s.dataset.as);if(!x)return;
  try{await saveAss(x,s.value);$('asmsg').textContent='Salvato.'}catch(err){$('asmsg').textContent='Non salvato: '+(err.code||err.message)}});
 
@@ -553,6 +556,7 @@ if(!configured){
  }
 
  const assData=x=>({data:x.d,appartamento:x.r.appartamento,attivita:x.a,prenotazione:x.r.id,sigla:sigla(x.r),ospiti:x.r.ospiti??null,cambio:!!x.same});
+ saveTipo=(x,tipo)=>{const y={...x,a:tipo};S.ass[x.k]={...(S.ass[x.k]||{}),tipo,attivita:tipo};return setDoc(doc(db,'assegnazioni',x.k),{tipo,operatore:S.ass[x.k]?.operatore||'',...assData(y),aggiornato:serverTimestamp()},{merge:true})};
  saveAss=(x,op)=>setDoc(doc(db,'assegnazioni',x.k),{operatore:op,...assData(x),aggiornato:serverTimestamp()});
  const lavSave=async(k,patch)=>{
   const x=tasks().find(t=>t.k===k);if(!x)return;
