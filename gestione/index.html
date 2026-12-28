@@ -62,9 +62,12 @@ input,select{font-size:16px!important}
 #print{display:none}
 @media print{body>*:not(#print){display:none!important}#print{display:block;color:#000;font:11pt system-ui,sans-serif}#print .pg{page-break-after:always}#print table{border-collapse:collapse;width:100%}#print td,#print th{border:1px solid #999;padding:3px 6px;text-align:left}#print h2{margin:.3em 0}}
 td.px{background-image:radial-gradient(circle at 50% 50%,#d9a93a 0 3px,transparent 3.5px)}
-#xform.sabbia{background:#ecdcb8;color:#0a2540;border:1px solid #d9a93a}
-#xform.sabbia p{opacity:.8}
-#xform.sabbia .input,#xform.sabbia .select{background:#fbf6ea;color:#0a2540;border-color:#c9b48a}
+#xform.sabbia{background:#f2f4f7;color:#0a2540;border:1px solid #d5dbe3;border-left:6px solid #d9a93a}
+#xform.sabbia :where(h2,p,label,span){color:#0a2540}
+#xform.sabbia p{opacity:1;color:#3b4a5c}
+#xform.sabbia label{font-weight:500}
+#xform.sabbia .input,#xform.sabbia .select{background:#fff;color:#0a2540;border:1px solid #9aa7b6}
+#xform.sabbia .input::placeholder{color:#6b7785}
 </style>
 </head>
 <body>
