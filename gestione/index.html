@@ -61,6 +61,7 @@ input,select{font-size:16px!important}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 #print{display:none}
 @media print{body>*:not(#print){display:none!important}#print{display:block;color:#000;font:11pt system-ui,sans-serif}#print .pg{page-break-after:always}#print table{border-collapse:collapse;width:100%}#print td,#print th{border:1px solid #999;padding:3px 6px;text-align:left}#print h2{margin:.3em 0}}
+td.px{background-image:radial-gradient(circle at 50% 50%,#d9a93a 0 3px,transparent 3.5px)}
 </style>
 </head>
 <body>
@@ -122,8 +123,19 @@ input,select{font-size:16px!important}
  </section>
 
  <section id="v-piano" hidden>
-  <p class="opacity-80 mb-3">Dalle prenotazioni confermate: check-out e lavanderia il giorno della partenza, preparazione il giorno prima dell'arrivo, check-in all'arrivo. Segna il lavoro fatto e le ore.</p>
+  <p class="opacity-80 mb-3">Dalle prenotazioni confermate: check-out e lavanderia il giorno della partenza, pulizia/prep il giorno prima dell'arrivo, check-in all'arrivo. Segna il lavoro fatto e le ore.</p>
   <label class="flex flex-wrap items-center gap-2 mb-4"><span class="text-sm opacity-70">Mostra</span><select id="pmese" class="select select-sm" aria-label="Periodo del piano"></select><span id="pstato" class="text-sm"></span></label>
+  <form id="xform" class="card bg-base-100 mb-4 edit adm"><div class="card-body p-4 gap-3">
+   <h2 class="card-title text-base">Aggiungi "Solo pulizia"</h2>
+   <p class="text-sm opacity-70">Una pulizia in una data e in un appartamento, anche senza prenotazione. L'operatore la vede tra i suoi impegni e segna le ore.</p>
+   <div class="flex flex-wrap gap-2 items-end">
+    <label class="flex flex-col text-sm">Data<input id="xdata" type="date" class="input input-sm" required></label>
+    <label class="flex flex-col text-sm">Appartamento<select id="xapp" class="select select-sm" required></select></label>
+    <label class="flex flex-col text-sm">Operatore<select id="xop" class="select select-sm"></select></label>
+    <label class="flex flex-col text-sm grow">Nota<input id="xnote" type="text" maxlength="120" class="input input-sm" placeholder="facoltativa"></label>
+    <button class="btn btn-sm btn-primary">Aggiungi</button>
+   </div><p id="xmsg" class="text-sm" role="status"></p>
+  </div></form>
   <div id="plist" class="grid gap-3"></div>
  </section>
 
@@ -244,17 +256,24 @@ function cell(ap,d){
 }
 const conf=()=>S.req.filter(r=>r.stato==='Confermata');
 const hours=(app,t)=>S.apts.find(a=>a.name===app)?.hours?.[t]?.join('–')||'';
+const APP_EXTRA=['Malia Nova'];
+const appExtra=()=>[...new Set([...S.apts.map(a=>a.name),...APP_EXTRA])];
+const isExtra=k=>/^x\d+-pul$/.test(k);
+// attività "Solo pulizia" inserite dall'amministratore, senza prenotazione (assegnazioni/x<n>-pul)
+function extraTasks(){
+ return Object.entries(S.ass).filter(([k,a])=>isExtra(k)&&a.data).map(([k,a])=>({k,d:a.data,t:'pul',a:'Solo pulizia',extra:true,note:a.note||'',r:{id:null,appartamento:a.appartamento,nome:'',ospiti:''}}));
+}
 function tasks(){
- const ORD={prep:0,in:1,out:2,lav:3};
- if(isStaff())return Object.entries(S.ass).filter(([k,a])=>a.operatore===S.myOp&&a.data).map(([k,a])=>({k,d:a.data,t:k.split('-').pop(),a:a.attivita,same:!!a.cambio,
-  r:{id:a.prenotazione,appartamento:a.appartamento,nome:a.sigla||('ID'+a.prenotazione),ospiti:a.ospiti??''}})).filter(x=>ORD[x.t]!=null)
+ const ORD={prep:0,in:1,out:2,lav:3,pul:4};
+ if(isStaff())return Object.entries(S.ass).filter(([k,a])=>a.operatore===S.myOp&&a.data).map(([k,a])=>({k,d:a.data,t:k.split('-').pop(),a:a.attivita==='Preparazione'?'Pulizia/Prep':a.attivita,same:!!a.cambio,
+  extra:isExtra(k),note:a.note||'',r:{id:a.prenotazione??null,appartamento:a.appartamento,nome:isExtra(k)?'':(a.sigla||('ID'+a.prenotazione)),ospiti:a.ospiti??''}})).filter(x=>ORD[x.t]!=null)
   .sort((a,b)=>a.d.localeCompare(b.d)||ORD[a.t]-ORD[b.t]);
- const out=[],c=conf();
+ const out=extraTasks(),c=conf();
  for(const r of c){
   const same=c.some(x=>x.appartamento===r.appartamento&&x.checkout===r.checkin);
   out.push({k:r.id+'-out',d:r.checkout,t:'out',a:'Check-out',r});
   out.push({k:r.id+'-lav',d:r.checkout,t:'lav',a:'Lavanderia',r});
-  out.push({k:r.id+'-prep',d:ymd(add(pd(r.checkin),same?0:-1)),t:'prep',a:'Preparazione',r,same});
+  out.push({k:r.id+'-prep',d:ymd(add(pd(r.checkin),same?0:-1)),t:'prep',a:'Pulizia/Prep',r,same});
   out.push({k:r.id+'-in',d:r.checkin,t:'in',a:'Check-in',r});
  }
  return out.sort((a,b)=>a.d.localeCompare(b.d)||ORD[a.t]-ORD[b.t]||String(a.r.id).localeCompare(String(b.r.id)));
@@ -268,9 +287,9 @@ function renderOggiStaff(){
  const k=[[mine.length-done,'attività da fare '+PER()],[done,'già fatte '+PER()],[String(ore).replace('.',','),'ore segnate negli ultimi 30 giorni']];
  $('kpis').innerHTML=(S.myOp?'':'<div class="col-span-2 md:col-span-4 alert alert-warning">Il tuo account non è ancora collegato a un nome operatore: chiedi all\'amministratore.</div>')+k.map(([v,l])=>`<div class="card bg-base-100"><div class="card-body p-4 gap-0"><div class="text-3xl font-light">${esc(v)}</div><div class="text-sm opacity-70">${esc(l)}</div></div></div>`).join('');
  $('dtitle').textContent='I miei impegni '+PER();
- const col={out:'badge-primary',lav:'badge-secondary',prep:'badge-info',in:'badge-accent'};
+ const col={out:'badge-primary',lav:'badge-secondary',prep:'badge-info',in:'badge-accent',pul:'badge-warning'};
  const by={};mine.forEach(x=>(by[x.d]??=[]).push(x));const ds=Object.keys(by).sort();
- $('days').innerHTML=ds.length?ds.map(d=>`<div class="card bg-base-100 ${d===T?'ring-2 ring-accent':''}"><div class="card-body p-4"><div class="font-bold">${esc(fd(pd(d)))} <span class="font-normal opacity-60">${esc(when(d))}</span></div>${by[d].map(x=>`<div class="flex flex-wrap items-center gap-2 py-1"><span class="badge ${col[x.t]}">${esc(x.a)}</span><b>${esc(x.r.appartamento)}</b><span>${esc(x.r.nome)}${x.r.ospiti?' · '+esc(x.r.ospiti)+' ospiti':''}</span><span class="opacity-60 text-sm">${x.t==='in'||x.t==='out'?esc(hours(x.r.appartamento,x.t)):x.t==='prep'&&x.same?'cambio in giornata':''}</span>${S.lav[x.k]?.fatto?'<span class="text-success text-sm">fatto</span>':''}</div>`).join('')}</div></div>`).join(''):'<div class="card bg-base-100"><div class="card-body p-5 opacity-70">Nessun impegno assegnato a te nel periodo.</div></div>';
+ $('days').innerHTML=ds.length?ds.map(d=>`<div class="card bg-base-100 ${d===T?'ring-2 ring-accent':''}"><div class="card-body p-4"><div class="font-bold">${esc(fd(pd(d)))} <span class="font-normal opacity-60">${esc(when(d))}</span></div>${by[d].map(x=>`<div class="flex flex-wrap items-center gap-2 py-1"><span class="badge ${col[x.t]}">${esc(x.a)}</span><b>${esc(x.r.appartamento)}</b><span>${x.extra?esc(x.note):esc(x.r.nome)+(x.r.ospiti?' · '+esc(x.r.ospiti)+' ospiti':'')}</span><span class="opacity-60 text-sm">${x.t==='in'||x.t==='out'?esc(hours(x.r.appartamento,x.t)):x.t==='prep'&&x.same?'cambio in giornata':''}</span>${S.lav[x.k]?.fatto?'<span class="text-success text-sm">fatto</span>':''}</div>`).join('')}</div></div>`).join(''):'<div class="card bg-base-100"><div class="card-body p-5 opacity-70">Nessun impegno assegnato a te nel periodo.</div></div>';
  $('next').innerHTML='';
 }
 function renderOggi(){
@@ -313,7 +332,7 @@ function renderCal(){
  ds.forEach(d=>{const m=MO[d.getMonth()]+' '+d.getFullYear();if(m!==run){if(run)heads.push([run,span]);run=m;span=0}span++});heads.push([run,span]);
  const mh='<tr><td class="n"></td>'+heads.map(([m,s])=>`<th class="m" colspan="${s}">${esc(m)}</th>`).join('')+'</tr>';
  const dh='<tr><td class="n"></td>'+ds.map(d=>`<th class="${d.getDay()%6===0?'wk':''}">${DW[d.getDay()][0].toUpperCase()}<br>${d.getDate()}</th>`).join('')+'</tr>';
- const body=S.apts.map(ap=>'<tr><td class="n">'+esc(ap.name)+'</td>'+ds.map(d=>{const c=cell(ap,d);return `<td class="c ${c.cls}${ymd(d)===T?' t':''}" data-a="${esc(ap.name)}" data-d="${ymd(d)}" title="${esc(fd(d))}"></td>`}).join('')+'</tr>').join('');
+ const body=S.apts.map(ap=>'<tr><td class="n">'+esc(ap.name)+'</td>'+ds.map(d=>{const c=cell(ap,d);const px=extraTasks().some(x=>x.d===ymd(d)&&x.r.appartamento===ap.name)||(isStaff()&&tasks().some(x=>x.extra&&x.d===ymd(d)&&x.r.appartamento===ap.name));return `<td class="c ${c.cls}${ymd(d)===T?' t':''}${px?' px':''}" data-a="${esc(ap.name)}" data-d="${ymd(d)}" title="${esc(fd(d))}${px?' · Solo pulizia':''}"></td>`}).join('')+'</tr>').join('');
  $('grid').innerHTML=S.apts.length?mh+dh+body:'<tr><td class="opacity-70">Nessun appartamento caricato.</td></tr>';
 }
 
@@ -333,6 +352,7 @@ function mesiDisponibili(){
  return [...set].sort().reverse();
 }
 function renderPlan(){
+ if(canEdit()){const a=$('xapp').value,o=$('xop').value;$('xapp').innerHTML=appExtra().map(n=>`<option>${esc(n)}</option>`).join('');if(a)$('xapp').value=a;$('xop').innerHTML='<option value="">da assegnare</option>'+opsList().map(n=>`<option>${esc(n)}</option>`).join('');$('xop').value=o;if(!$('xdata').value)$('xdata').value=T}
  const ms=mesiDisponibili();
  if(PM!=='prossimi'&&!ms.includes(PM))PM='prossimi';
  $('pmese').innerHTML='<option value="prossimi">Prossimi giorni</option>'+ms.map(m=>`<option value="${m}" ${PM===m?'selected':''}>${esc(nomeMese(m))}${S.mesi[m]?' · '+(S.mesi[m].stato==='pagato'?'pagato':'chiuso'):''}</option>`).join('');
@@ -341,14 +361,14 @@ function renderPlan(){
  const tk=PM==='prossimi'?tasks().filter(x=>x.d>=ymd(add(today,-3))&&daysTo(x.d)<P):tasks().filter(x=>meseDi(x.d)===PM);
  const by={};tk.forEach(x=>(by[x.d]??=[]).push(x));
  const ds=Object.keys(by).sort();
- const col={out:'badge-primary',lav:'badge-secondary',prep:'badge-info',in:'badge-accent'};
+ const col={out:'badge-primary',lav:'badge-secondary',prep:'badge-info',in:'badge-accent',pul:'badge-warning'};
  $('plist').innerHTML=ds.length?ds.map(d=>`<div class="card bg-base-100"><div class="card-body p-4 gap-3"><div class="font-bold">${esc(fd(pd(d)))} <span class="font-normal opacity-60">${esc(when(d))}</span></div>${by[d].map(x=>{const l=S.lav[x.k]||{};return `<div class="flex flex-wrap items-center gap-2 border-t border-base-300 pt-2">
   <label class="flex items-center gap-2 cursor-pointer min-h-11"><input type="checkbox" class="checkbox checkbox-success" data-k="${esc(x.k)}" ${l.fatto?'checked':''} ${S.role==='supervisore'||chiuso(x.d)?'disabled':''} aria-label="Fatto"><span class="badge ${col[x.t]}">${esc(x.a)}</span></label>
   <b>${esc(x.r.appartamento)}</b>
-  <span class="opacity-80">${x.t==='out'?esc(x.r.nome)+' parte':x.t==='in'?esc(x.r.nome)+' arriva'+(x.r.ospiti?', '+esc(x.r.ospiti)+' ospiti':''):'per '+esc(x.r.nome)+(x.r.ospiti?', '+esc(x.r.ospiti)+' ospiti':'')}</span>
+  <span class="opacity-80">${x.extra?esc(x.note||'senza prenotazione'):x.t==='out'?esc(x.r.nome)+' parte':x.t==='in'?esc(x.r.nome)+' arriva'+(x.r.ospiti?', '+esc(x.r.ospiti)+' ospiti':''):'per '+esc(x.r.nome)+(x.r.ospiti?', '+esc(x.r.ospiti)+' ospiti':'')}</span>
   <span class="opacity-60 text-sm">${x.t==='prep'?(x.same?'cambio in giornata':''):x.t==='lav'?'':esc(hours(x.r.appartamento,x.t))}</span>
   <span class="text-sm ${S.ass[x.k]?.operatore?'':'text-warning'}">${esc(S.ass[x.k]?.operatore||'da assegnare')}</span>
-  ${isStaff()?'':`<button class="btn btn-xs btn-ghost" data-r="${esc(x.r.id)}">Apri</button>`}
+  ${isStaff()?'':x.extra?(canEdit()&&!chiuso(x.d)?`<select class="select select-xs" data-xop="${esc(x.k)}" aria-label="Operatore"><option value="">da assegnare</option>${opsList(S.ass[x.k]?.operatore).map(o=>`<option ${o===S.ass[x.k]?.operatore?'selected':''}>${esc(o)}</option>`).join('')}</select><button class="btn btn-xs btn-ghost text-error" data-xdel="${esc(x.k)}">Elimina</button>`:''):`<button class="btn btn-xs btn-ghost" data-r="${esc(x.r.id)}">Apri</button>`}
   <label class="ml-auto flex items-center gap-1 text-sm">Ore <input type="number" min="0" step="0.25" class="input input-sm w-20" data-h="${esc(x.k)}" value="${esc(l.ore??'')}" ${S.role==='supervisore'||chiuso(x.d)?'disabled':''}></label>
   ${l.operatore?`<span class="text-sm opacity-60 w-full">${l.fatto?'Fatto':'Aggiornato'} da ${esc(l.operatore)}</span>`:''}
  </div>`}).join('')}</div></div>`).join(''):'<div class="card bg-base-100"><div class="card-body p-5 opacity-70">Nessuna attività in programma nel periodo scelto.</div></div>';
@@ -361,7 +381,7 @@ function rapporto(m){
   if(meseDi(l.data)!==m)continue;const ore=Number(l.ore)||0;if(!ore&&!l.fatto)continue;
   const op=S.ass[k]?.operatore||l.operatore||'—';
   (by[op]??={op,ore:0,n:0,righe:[]});by[op].ore+=ore;by[op].n++;
-  by[op].righe.push({d:l.data,app:l.appartamento,att:l.attivita,id:l.prenotazione,ore,fatto:!!l.fatto});
+  by[op].righe.push({d:l.data,app:l.appartamento,att:l.attivita==='Preparazione'?'Pulizia/Prep':l.attivita,id:l.prenotazione,ore,fatto:!!l.fatto});
  }
  const out=Object.values(by).sort((a,b)=>a.op.localeCompare(b.op,'it'));
  out.forEach(o=>{o.righe.sort((a,b)=>a.d.localeCompare(b.d));const t=Number(S.tar[o.op]);o.tariffa=t>0?t:null;o.importo=o.tariffa?Math.round(o.ore*o.tariffa*100)/100:null});
@@ -381,7 +401,7 @@ function renderMesi(){
 function stampaRapporto(){
  const r=rapporto(AM),st=S.mesi[AM];
  $('print').innerHTML=r.map(o=>`<div class="pg"><h2>Le Maree di Carloforte · Rapporto ore</h2><p><b>${esc(o.op)}</b> · ${esc(nomeMese(AM))} · ${st?(st.stato==='pagato'?'mese pagato':'mese chiuso'):'mese ancora aperto'}</p>
- <table><thead><tr><th>Data</th><th>Appartamento</th><th>Attività</th><th>Prenotazione</th><th>Ore</th></tr></thead><tbody>${o.righe.map(x=>`<tr><td>${esc(fd(pd(x.d)))}</td><td>${esc(x.app)}</td><td>${esc(x.att)}</td><td>ID${esc(String(x.id).padStart(2,'0'))}</td><td>${hh(x.ore)}</td></tr>`).join('')}</tbody>
+ <table><thead><tr><th>Data</th><th>Appartamento</th><th>Attività</th><th>Prenotazione</th><th>Ore</th></tr></thead><tbody>${o.righe.map(x=>`<tr><td>${esc(fd(pd(x.d)))}</td><td>${esc(x.app)}</td><td>${esc(x.att)}</td><td>${x.id!=null&&x.id!==''?'ID'+esc(String(x.id).padStart(2,'0')):'—'}</td><td>${hh(x.ore)}</td></tr>`).join('')}</tbody>
  <tfoot><tr><th colspan="4">Totale ore</th><th>${hh(o.ore)}</th></tr>${o.importo!=null?`<tr><th colspan="4">Importo (${esc(hh(o.tariffa))} €/ora)</th><th>${esc(eur(o.importo))}</th></tr>`:''}</tfoot></table>
  <p style="margin-top:2em">Stampato il ${esc(new Date().toLocaleDateString('it-IT'))}</p></div>`).join('')||'<p>Nessuna ora segnata.</p>';
  window.print();
@@ -397,11 +417,12 @@ function renderAdmin(){
 /* ---------- scheda prenotazione e assegnazioni ---------- */
 const OPS_DEF=['Viktorya','Valentyna','Arianna','Massimiliano'];
 const ops=()=>S.ops?.length?S.ops:OPS_DEF;
+const opsList=a=>[...new Set([...ops(),a].filter(Boolean))].sort((x,y)=>x.localeCompare(y,'it'));
 function openDetail(id){
  if(isStaff())return;
  const r=S.req.find(x=>String(x.id)===String(id));if(!r)return;
  const tk=tasks().filter(x=>String(x.r.id)===String(id)).sort((a,b)=>({prep:0,in:1,out:2,lav:3})[a.t]-({prep:0,in:1,out:2,lav:3})[b.t]);
- const col={out:'badge-primary',lav:'badge-secondary',prep:'badge-info',in:'badge-accent'};
+ const col={out:'badge-primary',lav:'badge-secondary',prep:'badge-info',in:'badge-accent',pul:'badge-warning'};
  $('dbody').innerHTML=card(r,true)+`<div class="card bg-base-100 mt-3"><div class="card-body p-4 gap-3"><h3 class="font-bold text-lg">Chi se ne occupa</h3>${tk.map(x=>{const a=S.ass[x.k]?.operatore||'';const l=S.lav[x.k]||{};return `<div class="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-2 items-center border-t border-base-300 pt-3"><div><span class="badge ${col[x.t]}">${esc(x.a)}</span><div class="text-sm mt-1">${esc(fd(pd(x.d)))} <span class="opacity-60">${x.t==='out'||x.t==='in'?esc(hours(x.r.appartamento,x.t)):x.t==='prep'&&x.same?'cambio in giornata':''}</span></div>${l.fatto?'<div class="text-sm text-success">Fatto'+(l.ore?' · '+esc(l.ore)+' h':'')+'</div>':''}</div>${canAssign()?`<select class="select w-full" data-as="${esc(x.k)}" aria-label="Operatore per ${esc(x.a)}"><option value="">da assegnare</option>${[...new Set([...ops(),a].filter(Boolean))].sort((x,y)=>x.localeCompare(y,'it')).map(o=>`<option ${o===a?'selected':''}>${esc(o)}</option>`).join('')}</select>`:`<b>${esc(a||'da assegnare')}</b>`}</div>`}).join('')}<p id="asmsg" class="text-sm opacity-70"></p></div></div>`;
  $('dlg').showModal();
 }
@@ -549,6 +570,23 @@ if(!configured){
   catch(err){$('amsg').textContent='Non riuscito: '+(err.code||err.message)}
  };
  setTar=(op,v)=>setDoc(doc(db,'tariffe','operatori'),{[op]:v},{merge:true}).catch(err=>{$('amsg').textContent='Tariffa non salvata: '+(err.code||err.message)});
+ $('xform').onsubmit=async e=>{
+  e.preventDefault();$('xmsg').textContent='';
+  const d=$('xdata').value,app=$('xapp').value;if(!d||!app)return;
+  if(chiuso(d)){$('xmsg').textContent='Il mese di quella data è chiuso: riaprilo prima.';return}
+  const k='x'+Date.now()+'-pul';
+  try{await setDoc(doc(db,'assegnazioni',k),{data:d,appartamento:app,attivita:'Solo pulizia',prenotazione:null,sigla:'Solo pulizia',ospiti:null,cambio:false,note:$('xnote').value.trim(),operatore:$('xop').value,aggiornato:serverTimestamp()});
+   $('xmsg').textContent='Aggiunta: Solo pulizia, '+app+', '+fd(pd(d))+'.';$('xnote').value=''}
+  catch(err){$('xmsg').textContent='Non riuscito: '+(err.code||err.message)}
+ };
+ $('plist').addEventListener('click',async e=>{
+  const b=e.target.closest('[data-xdel]');if(!b)return;
+  const k=b.dataset.xdel;
+  try{if(S.lav[k])await deleteDoc(doc(db,'lavori',k));await deleteDoc(doc(db,'assegnazioni',k))}catch(err){alertMsg(err)}
+ });
+ $('plist').addEventListener('change',e=>{
+  const s=e.target.closest('[data-xop]');if(s)setDoc(doc(db,'assegnazioni',s.dataset.xop),{operatore:s.value,aggiornato:serverTimestamp()},{merge:true}).catch(err=>alertMsg(err));
+ });
  const alertMsg=e=>{$('upd').textContent='Salvataggio non riuscito: '+(e.code||e.message)};
 
  $('uform').onsubmit=async e=>{
@@ -593,7 +631,7 @@ if(!configured){
    await setDoc(doc(db,'meta','info'),{aggiornato:new Date().toISOString(),fonte:j.fonte||nome||'',generato:j.generato||null});
    // aggiorna date e dati delle attività già assegnate (cambi di date dal planner)
    await new Promise(r=>setTimeout(r,800));
-   for(const x of tasks())if(S.ass[x.k]?.operatore){const a=assData(x),o=S.ass[x.k];if(Object.keys(a).some(k=>String(a[k]??'')!==String(o[k]??'')))await setDoc(doc(db,'assegnazioni',x.k),a,{merge:true})}
+   for(const x of tasks())if(!x.extra&&S.ass[x.k]?.operatore){const a=assData(x),o=S.ass[x.k];if(Object.keys(a).some(k=>String(a[k]??'')!==String(o[k]??'')))await setDoc(doc(db,'assegnazioni',x.k),a,{merge:true})}
    if(j.operatori)await setDoc(doc(db,'meta','operatori'),{nomi:j.operatori});
    return (j.richieste||[]).length;
  }
