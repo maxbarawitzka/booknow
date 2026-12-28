@@ -61,6 +61,8 @@ service cloud.firestore {
       allow read: if vedeTutto() || (soloStaff() && resource.data.operatore == mioOp());
       allow create, update: if request.resource.data.keys().hasOnly(['data', 'appartamento', 'attivita', 'prenotazione', 'fatto', 'ore', 'operatore', 'email', 'aggiornato'])
         && request.resource.data.email == email()
+        // le ore si segnano solo su un lavoro spuntato come fatto
+        && (request.resource.data.get('ore', null) == null || request.resource.data.get('fatto', false) == true)
         && !meseChiuso(request.resource.data.data)
         && (resource == null || !meseChiuso(resource.data.data))
         && (admin()
