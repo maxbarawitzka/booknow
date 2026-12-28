@@ -316,7 +316,7 @@ function renderOggi(){
 
 function telDial(t){return String(t||'').replace(/[^\d+]/g,'')}
 function card(r,full){
- const tel=String(r.telefono||'').replace(/[^\d+]/g,'').replace(/^\+/,'');
+ let tel=String(r.telefono||'').replace(/[^\d+]/g,'').replace(/^\+/,'').replace(/^00/,''); if(/^3\d{8,9}$/.test(tel))tel='39'+tel;
  return `<div class="card bg-base-100 ${full?'':'cursor-pointer hover:ring-2 hover:ring-secondary'}" ${full?'':`data-r="${esc(r.id)}" tabindex="0" role="button" aria-label="Apri prenotazione ${esc(r.id)}"`}><div class="card-body p-4 gap-2">
  <div class="flex flex-wrap items-center gap-2"><h3 class="card-title text-lg">${esc(r.appartamento)}</h3>${chanBadge(r.canale)}${isAdmin()?stBadge(r.stato):''}<span class="ml-auto opacity-60 text-sm">#${esc(r.id)}</span></div>
  <div class="text-lg font-semibold">${esc(fd(pd(r.checkin)))} → ${esc(fd(pd(r.checkout)))}</div>
