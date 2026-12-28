@@ -500,10 +500,14 @@ function render(){renderPer();renderOggi();renderCal();renderReq();renderPlan();
 
 /* ---------- navigazione ---------- */
 const VIEWS=['oggi','calendario','richieste','piano','operazioni','admin'];
+let lastV=null;
 function route(){
  if(!S.role){VIEWS.forEach(x=>$('v-'+x).hidden=true);return}
  let v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'oggi';
  if(!isAdmin()&&(v==='richieste'||v==='admin'||v==='operazioni'))v='oggi';
+ // il Piano riparte sempre da "Prossimi giorni" quando ci si torna da un'altra pagina
+ if(v==='piano'&&lastV!=='piano'&&PM!=='prossimi'){PM='prossimi';renderPlan()}
+ lastV=v;
  VIEWS.forEach(x=>$('v-'+x).hidden=x!==v);
  document.querySelectorAll('#nav button').forEach(b=>{const on=b.dataset.v===v;b.classList.toggle('dock-active',on);b.setAttribute('aria-current',on?'page':'false')});
 }
