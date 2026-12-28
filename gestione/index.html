@@ -594,6 +594,9 @@ if(!configured){
  $('plist').addEventListener('click',async e=>{
   const b=e.target.closest('[data-xdel]');if(!b)return;
   const k=b.dataset.xdel;
+  // primo tocco: chiede conferma sul pulsante stesso; secondo tocco entro 6 secondi: elimina
+  if(!b.dataset.ok){b.dataset.ok='1';b.textContent='Confermi? Tocca di nuovo';b.classList.remove('btn-ghost');b.classList.add('btn-error');
+   setTimeout(()=>{if(b.isConnected){delete b.dataset.ok;b.textContent='Elimina';b.classList.remove('btn-error');b.classList.add('btn-ghost')}},6000);return}
   try{if(S.lav[k])await deleteDoc(doc(db,'lavori',k));await deleteDoc(doc(db,'assegnazioni',k))}catch(err){alertMsg(err)}
  });
  $('plist').addEventListener('change',e=>{
