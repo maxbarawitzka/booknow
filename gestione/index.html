@@ -354,8 +354,11 @@ function renderReq(){
 }
 
 function mesiDisponibili(){
- const set=new Set([...tasks().map(x=>meseDi(x.d)),...Object.values(S.lav).map(l=>meseDi(l.data)),T.slice(0,7)].filter(Boolean));
- return [...set].sort().reverse();
+ // mese corrente e i 12 successivi, in ordine; prima i mesi passati che hanno attività o ore (storico)
+ const cur=T.slice(0,7),[y,m]=cur.split('-').map(Number);
+ const next=[...Array(13)].map((_,i)=>{const d=new Date(y,m-1+i,1);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')});
+ const past=[...new Set([...tasks().map(x=>meseDi(x.d)),...Object.values(S.lav).map(l=>meseDi(l.data))].filter(x=>x&&x<cur))].sort();
+ return [...past,...next];
 }
 function renderPlan(){
  if(canEdit()){const a=$('xapp').value,o=$('xop').value;$('xapp').innerHTML=appExtra().map(n=>`<option>${esc(n)}</option>`).join('');if(a)$('xapp').value=a;$('xop').innerHTML='<option value="">da assegnare</option>'+opsList().map(n=>`<option>${esc(n)}</option>`).join('');$('xop').value=o;if(!$('xdata').value)$('xdata').value=T}
@@ -396,7 +399,7 @@ function rapporto(m){
 const hh=n=>String(Math.round(n*100)/100).replace('.',',');
 function renderMesi(){
  const ms=mesiDisponibili();
- if(!AMuser||!ms.includes(AM))AM=ms.find(m=>m<=T.slice(0,7))||ms[0];
+ if(!AMuser||!ms.includes(AM))AM=ms.includes(T.slice(0,7))?T.slice(0,7):ms[0];
  $('amese').innerHTML=ms.map(m=>`<option value="${m}" ${AM===m?'selected':''}>${esc(nomeMese(m))}</option>`).join('');
  const st=S.mesi[AM];
  $('astato').innerHTML=st?`<span class="badge ${st.stato==='pagato'?'badge-success':'badge-neutral'}">${st.stato==='pagato'?'Pagato':'Chiuso'}</span>`:'<span class="badge badge-ghost">Aperto</span>';
