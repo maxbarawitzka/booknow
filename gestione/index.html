@@ -6,54 +6,86 @@
 <meta name="robots" content="noindex, nofollow">
 <title>Home Manager</title>
 <link rel="icon" href="../img/favicon-lemaree.png">
-<meta name="theme-color" content="#0a2540">
+<meta name="theme-color" content="#121629">
 <link href="https://cdn.jsdelivr.net/npm/daisyui@5.8.2/daisyui.css" rel="stylesheet">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Mulish:wght@300;400;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.5"></script>
 <style>
-/* Tema Le Maree: blu mare, azzurro cielo, oro della sabbia */
-:root{color-scheme:light;
- --color-base-100:#ffffff;--color-base-200:#eef4f8;--color-base-300:#d7e3ec;--color-base-content:#0a2540;
- --color-primary:#0a2540;--color-primary-content:#ffffff;
- --color-secondary:#2c7fb8;--color-secondary-content:#ffffff;
- --color-accent:#d9a93a;--color-accent-content:#0a2540;
- --color-neutral:#0a2540;--color-neutral-content:#eaf4fb;
- --color-info:#8fd3ff;--color-info-content:#0a2540;
- --color-success:#1f8a5b;--color-success-content:#fff;
- --color-warning:#e0a100;--color-warning-content:#0a2540;
- --color-error:#e5484d;--color-error-content:#fff;
- --radius-box:1rem;--radius-field:.75rem;--radius-selector:1rem;
- --book:#2c7fb8;--airb:#ff5c8a;--dir:#d9a93a;--wait:#8fd3ff;--busy:#8a9db0;--closed:#e3e9ef;--free:#ffffff}
+/* Tema Le Maree: solo i due colori del logo (notte #121629, sabbia #b2af9b) e le loro diluizioni. Il rosso è riservato agli errori. */
+:root{color-scheme:light;--notte:#121629;--sabbia:#b2af9b;
+ --color-base-100:#ffffff;--color-base-200:#f1f1f2;--color-base-300:#d0d0d4;--color-base-content:#121629;
+ --color-primary:#121629;--color-primary-content:#ffffff;
+ --color-secondary:#656874;--color-secondary-content:#ffffff;
+ --color-accent:#b2af9b;--color-accent-content:#121629;
+ --color-neutral:#595c69;--color-neutral-content:#ffffff;
+ --color-info:#e7e8ea;--color-info-content:#121629;
+ --color-success:#121629;--color-success-content:#ffffff;
+ --color-warning:#595c69;--color-warning-content:#ffffff;
+ --color-error:#a12622;--color-error-content:#ffffff;
+ --radius-box:.5rem;--radius-field:.5rem;--radius-selector:.25rem;
+ --fascia:#e7e8ea;--campo:#7d7f89;--tenue:#595c69;--errore-fondo:#f9eceb;
+ --book:#656874;--su-book:#ffffff;--airb:#b2af9b;--su-airb:#121629;--dir:#121629;--su-dir:#ffffff;
+ --busy:#d0d0d4;--free:#ffffff;--righe:#d0d0d4}
 @media(prefers-color-scheme:dark){:root{color-scheme:dark;
- --color-base-100:#0b2138;--color-base-200:#07182b;--color-base-300:#1d3a58;--color-base-content:#eaf4fb;
- --color-primary:#8fd3ff;--color-primary-content:#07182b;
- --color-secondary:#5aa9dd;--color-secondary-content:#07182b;
- --color-neutral:#0e2742;--color-neutral-content:#eaf4fb;
- --busy:#5c7690;--closed:#14304d;--free:#0b2138}}
+ --color-base-100:#25293a;--color-base-200:#121629;--color-base-300:#4d505e;--color-base-content:#ffffff;
+ --color-primary:#b2af9b;--color-primary-content:#121629;
+ --color-secondary:#94969f;--color-secondary-content:#121629;
+ --color-neutral:#4d505e;--color-neutral-content:#ffffff;
+ --color-info:#383b4b;--color-info-content:#ffffff;
+ --color-success:#b2af9b;--color-success-content:#121629;
+ --color-warning:#d1cfc3;--color-warning-content:#121629;
+ --color-error:#ffb3ad;--color-error-content:#4a1d1f;
+ --fascia:#383b4b;--campo:#94969f;--tenue:#d1cfc3;--errore-fondo:#4a1d1f;
+ --book:#94969f;--su-book:#121629;--dir:#ffffff;--su-dir:#121629;
+ --busy:#4d505e;--free:#25293a;--righe:#4d505e}}
 *{min-width:0}
 html,body{margin:0}
 html{background:var(--color-base-200)}
-body{font-family:"Hanken Grotesk",system-ui,sans-serif;background:var(--color-base-200);color:var(--color-base-content);overflow-x:clip;padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
-.hero-band{background:#0a2540;color:#fff;padding:20px max(4vw,16px) 22px;padding-top:max(20px,env(safe-area-inset-top,0px))}
-.wrap{max-width:1100px;margin:auto;padding:0 max(4vw,16px)}
+body{font-family:Mulish,system-ui,sans-serif;background:var(--color-base-200);color:var(--color-base-content);overflow-x:clip;padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+.hero-band{background:var(--notte);color:#fff;border-bottom:1px solid #4d505e;padding:20px max(4vw,16px) 22px;padding-top:max(20px,env(safe-area-inset-top,0px))}
+.wrap{max-width:1100px;margin:auto;padding:20px max(4vw,16px)}
 section[hidden],[hidden]{display:none!important}
 .grid-cal{border-collapse:separate;border-spacing:2px;font-size:13px}
 .grid-cal th{font-weight:600;opacity:.7;padding:2px 0;min-width:26px;text-align:center}
 .grid-cal th.m{text-align:left;opacity:1}
-.grid-cal th.wk{color:#e5484d;opacity:1}
+.grid-cal th.wk{font-weight:700;opacity:1}
 .grid-cal td.n{position:sticky;left:0;background:var(--color-base-100);font-weight:700;padding-right:8px;white-space:nowrap;z-index:1}
-.grid-cal td.c{height:36px;border-radius:6px;background:var(--free);border:1px solid var(--color-base-300);cursor:pointer}
-.c.C{background:var(--closed)!important;border-color:transparent!important}
+.grid-cal td.c{height:36px;border-radius:4px;background:var(--free);border:1px solid var(--color-base-300);cursor:pointer;text-align:center;font-weight:700}
+.C{background:repeating-linear-gradient(135deg,var(--righe) 0 2px,var(--free) 2px 7px)!important}
 .c.O{background:var(--busy)!important;border-color:transparent!important}
-.c.bk{background:var(--book)!important;border-color:transparent!important}
-.c.ab{background:var(--airb)!important;border-color:transparent!important}
-.c.dr{background:var(--dir)!important;border-color:transparent!important}
-.c.w{background:repeating-linear-gradient(45deg,var(--wait) 0 4px,transparent 4px 8px)!important;border-color:var(--wait)!important}
-.c.t{outline:2px solid #e5484d}
-.sw{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:6px;border:1px solid var(--color-base-300)}
-.dock{padding-bottom:env(safe-area-inset-bottom,0px);height:calc(68px + env(safe-area-inset-bottom,0px))}
+.bk{background:var(--book)!important;color:var(--su-book);border-color:transparent!important}
+.ab{background:var(--airb)!important;color:var(--su-airb);border-color:transparent!important}
+.dr{background:var(--dir)!important;color:var(--su-dir);border-color:transparent!important}
+.w{border:2px dashed var(--campo)!important}
+.c.t{outline:3px solid var(--campo);outline-offset:0}
+/* etichette: stato a pillola, canale squadrato, attività neutra */
+.badge{border-radius:999px;font-weight:600;height:auto;padding-block:2px}
+.badge.can{border-radius:4px;border:0}
+.badge-attivita,.badge-success{background:var(--fascia);color:var(--color-base-content);border-color:var(--fascia)}
+.badge-success::before{content:"✓";font-weight:700}
+.badge-warning{background:none;color:var(--color-base-content);border:1px dashed var(--tenue)}
+.badge-error{background:var(--errore-fondo);color:var(--color-error);border-color:var(--color-error)}
+.badge-info,.badge-ghost{border-color:var(--fascia);background:var(--fascia);color:var(--color-base-content)}
+.badge-annullata{background:none;border-color:var(--color-base-300);color:var(--tenue);text-decoration:line-through}
+.text-warning{color:var(--color-base-content)!important;font-weight:600;border-bottom:1px dashed var(--tenue)}
+.text-success{font-weight:700}
+.alert-success{background:var(--fascia);color:var(--color-base-content);border-color:var(--fascia)}
+.alert-warning{background:var(--color-base-100);color:var(--color-base-content);border:2px dashed var(--tenue)}
+.alert-error{background:var(--errore-fondo);color:var(--color-error);border:2px solid var(--color-error)}
+.card.bg-base-100{border:1px solid var(--color-base-300)}
+.input,.select,.textarea,.file-input{--input-color:var(--campo);border-color:var(--campo)}
+.checkbox{border-color:var(--campo)}
+.opacity-60,.opacity-70{opacity:1!important;color:var(--tenue)}
+:focus-visible{outline:3px solid var(--color-primary)!important;outline-offset:2px}
+.hero-band :focus-visible,.dock :focus-visible{outline-color:var(--sabbia)!important}
+.dock :focus-visible{outline-offset:-4px}
+.sw{display:inline-block;width:20px;height:20px;border-radius:4px;vertical-align:-4px;text-align:center;font:700 12px/18px Mulish,system-ui,sans-serif;margin-right:6px;border:1px solid var(--color-base-300)}
+.dock{background:var(--notte);color:#fff;border-top:1px solid #4d505e;padding-bottom:env(safe-area-inset-bottom,0px);height:calc(68px + env(safe-area-inset-bottom,0px))}
 .dock button{min-height:44px}
+.dock .dock-active{color:var(--sabbia)}
+.hero-band .tab-active{background:var(--sabbia)!important;color:var(--notte)!important;font-weight:700}
+#snd{background:none;border-color:transparent;box-shadow:none;color:var(--sabbia)}
 .dock svg{width:24px;height:24px}
 body.staff .adm,body.sup .edit{display:none!important}
 body:not(.staff) .sto{display:none!important}
@@ -61,15 +93,15 @@ input,select{font-size:16px!important}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 #print{display:none}
 @media print{body>*:not(#print){display:none!important}#print{display:block;color:#000;font:11pt system-ui,sans-serif}#print .pg{page-break-after:always}#print table{border-collapse:collapse;width:100%}#print td,#print th{border:1px solid #999;padding:3px 6px;text-align:left}#print h2{margin:.3em 0}}
-td.px{background-image:radial-gradient(circle at 50% 50%,#d9a93a 0 3px,transparent 3.5px)}
-#xform.sabbia{border-left:6px solid #d9a93a;border-right:6px solid #d9a93a}
+td.px{background-image:radial-gradient(circle at 50% 50%,var(--color-base-content) 0 3px,transparent 3.5px)}
+#xform.sabbia{border-left:6px solid var(--sabbia);border-right:6px solid var(--sabbia)}
 </style>
 </head>
 <body>
 <header class="hero-band">
  <div class="max-w-[1100px] mx-auto flex flex-wrap items-end justify-between gap-3">
   <div><h1 class="text-4xl md:text-5xl leading-none font-bold">Home Manager</h1><img src="logo-lemaree.png" alt="Le Maree di Carloforte" class="block mt-2 h-12 md:h-14 w-auto rounded-md bg-white px-2 py-1"></div>
-  <div class="text-sm text-[#8fd3ff] text-right"><button id="snd" class="btn btn-sm btn-circle btn-ghost text-[#8fd3ff] mb-1" aria-pressed="true" aria-label="Suoni"></button><div id="per" role="tablist" aria-label="Periodo" class="tabs tabs-box tabs-sm bg-white/10 mb-1 justify-end"></div><div id="upd">Caricamento…</div><div id="who"></div></div>
+  <div class="text-sm text-[#b2af9b] text-right"><button id="snd" class="btn btn-sm btn-circle btn-ghost text-[#b2af9b] mb-1" aria-pressed="true" aria-label="Suoni"></button><div id="per" role="tablist" aria-label="Periodo" class="tabs tabs-box tabs-sm bg-white/10 mb-1 justify-end"></div><div id="upd">Caricamento…</div><div id="who"></div></div>
  </div>
 </header>
 
@@ -105,13 +137,13 @@ td.px{background-image:radial-gradient(circle at 50% 50%,#d9a93a 0 3px,transpare
    <button id="nxt" class="btn" aria-label="Periodo successivo">Dopo ›</button>
   </div>
   <div class="flex flex-wrap gap-x-4 gap-y-2 text-sm opacity-80 mb-3">
-   <span class="adm"><i class="sw" style="background:var(--dir)"></i>Diretta</span>
-   <span class="adm"><i class="sw" style="background:var(--book)"></i>Booking.com</span>
-   <span class="adm"><i class="sw" style="background:var(--airb)"></i>Airbnb</span>
+   <span class="adm"><i class="sw dr">D</i>Diretta</span>
+   <span class="adm"><i class="sw bk">B</i>Booking.com</span>
+   <span class="adm"><i class="sw ab">A</i>Airbnb</span>
    <span class="sto"><i class="sw" style="background:var(--busy)"></i>Occupato</span>
-   <span class="adm"><i class="sw" style="background:repeating-linear-gradient(45deg,var(--wait) 0 3px,transparent 3px 6px)"></i>In attesa</span>
+   <span class="adm"><i class="sw w">?</i>In attesa</span>
    <span class="adm"><i class="sw" style="background:var(--busy)"></i>Occupato dal portale, non nel planner</span>
-   <span><i class="sw" style="background:var(--closed)"></i>Chiuso</span>
+   <span><i class="sw C"></i>Chiuso</span>
    <span><i class="sw" style="background:var(--free)"></i>Libero</span>
   </div>
   <div class="overflow-x-auto bg-base-100 rounded-box p-3"><table class="grid-cal" id="grid"></table></div>
@@ -176,7 +208,7 @@ td.px{background-image:radial-gradient(circle at 50% 50%,#d9a93a 0 3px,transpare
    <h2 class="card-title">Mesi e ore per operatore</h2>
    <p class="opacity-80">Quando chiudi un mese, le ore e i lavori fatti di quel mese non si possono più modificare, da nessuno: lo garantiscono le regole del database. Gli operatori continuano a vederli. Per correggere, riapri il mese.</p>
    <div class="flex flex-wrap items-center gap-2"><select id="amese" class="select" aria-label="Mese"></select><span id="astato"></span>
-    <span class="edit flex flex-wrap gap-2"><button id="mchiudi" class="btn btn-primary">Chiudi mese</button><button id="mpagato" class="btn btn-success">Segna pagato</button><button id="mriapri" class="btn btn-ghost">Riapri</button></span>
+    <span class="edit flex flex-wrap gap-2"><button id="mchiudi" class="btn btn-primary">Chiudi mese</button><button id="mpagato" class="btn btn-outline">Segna pagato</button><button id="mriapri" class="btn btn-ghost">Riapri</button></span>
     <button id="mstampa" class="btn btn-outline">Stampa rapporto</button></div>
    <div id="arap" class="grid gap-3"></div>
    <p id="amsg" class="text-sm" role="status"></p>
@@ -198,7 +230,7 @@ td.px{background-image:radial-gradient(circle at 50% 50%,#d9a93a 0 3px,transpare
  <form method="dialog" class="modal-backdrop"><button>chiudi</button></form>
 </dialog>
 <div id="print"></div>
-<nav class="dock bg-primary text-primary-content" id="nav" hidden>
+<nav class="dock" id="nav" hidden>
  <button data-v="oggi" aria-label="Prossimi giorni"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12l9-8 9 8"/><path d="M5 10v10h14V10"/></svg><span class="dock-label">Oggi</span></button>
  <button data-v="calendario" aria-label="Calendario"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span class="dock-label">Calendario</span></button>
  <button data-v="richieste" class="adm" aria-label="Richieste"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span class="dock-label">Richieste</span></button>
@@ -225,8 +257,9 @@ const MO=['gennaio','febbraio','marzo','aprile','maggio','giugno','luglio','agos
 const fd=d=>DW[d.getDay()]+' '+d.getDate()+' '+MO[d.getMonth()].slice(0,3)+(d.getFullYear()!==today.getFullYear()?' '+d.getFullYear():'');
 const eur=n=>n==null||n===''?'':Number(n).toLocaleString('it-IT',{style:'currency',currency:'EUR',maximumFractionDigits:0});
 const chan=c=>/booking/i.test(c||'')?'bk':/airbnb/i.test(c||'')?'ab':'dr';
-const chanBadge=c=>{const k=chan(c);const col=k==='bk'?'background:var(--book);color:#fff':k==='ab'?'background:var(--airb);color:#fff':'background:var(--dir);color:#0a2540';return `<span class="badge border-0" style="${col}">${esc(c||'Diretta')}</span>`};
-const stBadge=s=>`<span class="badge ${s==='Confermata'?'badge-success':s==='In attesa'?'badge-warning':'badge-ghost'}">${esc(s||'')}</span>`;
+const chanBadge=c=>`<span class="badge can ${chan(c)}">${esc(c||'Diretta')}</span>`;
+const LET={bk:'B',ab:'A',dr:'D',w:'?'};
+const stBadge=s=>`<span class="badge ${s==='Confermata'?'badge-success':s==='In attesa'?'badge-warning':/annull/i.test(s||'')?'badge-annullata':'badge-ghost'}">${esc(s||'')}</span>`;
 const daysTo=s=>Math.round((pd(s)-today)/864e5);
 const when=s=>{const n=daysTo(s);return n===0?'oggi':n===1?'domani':n>1?'tra '+n+' giorni':''};
 
@@ -289,9 +322,9 @@ function renderOggiStaff(){
  const k=[[mine.length-done,'attività da fare '+PER()],[done,'già fatte '+PER()],[String(ore).replace('.',','),'ore segnate negli ultimi 30 giorni']];
  $('kpis').innerHTML=(S.myOp?'':'<div class="col-span-2 md:col-span-4 alert alert-warning">Il tuo account non è ancora collegato a un nome operatore: chiedi all\'amministratore.</div>')+k.map(([v,l])=>`<div class="card bg-base-100"><div class="card-body p-4 gap-0"><div class="text-3xl font-light">${esc(v)}</div><div class="text-sm opacity-70">${esc(l)}</div></div></div>`).join('');
  $('dtitle').textContent='I miei impegni '+PER();
- const col={out:'badge-primary',lav:'badge-secondary',prep:'badge-info',in:'badge-accent',pul:'badge-warning'};
+ const col={out:'badge-attivita',lav:'badge-attivita',prep:'badge-attivita',in:'badge-attivita',pul:'badge-attivita'};
  const by={};mine.forEach(x=>(by[x.d]??=[]).push(x));const ds=Object.keys(by).sort();
- $('days').innerHTML=ds.length?ds.map(d=>`<div class="card bg-base-100 ${d===T?'ring-2 ring-accent':''}"><div class="card-body p-4"><div class="font-bold">${esc(fd(pd(d)))} <span class="font-normal opacity-60">${esc(when(d))}</span></div>${by[d].map(x=>`<div class="flex flex-wrap items-center gap-2 py-1"><span class="badge ${col[x.t]}">${esc(x.a)}</span><b>${esc(x.r.appartamento)}</b><span>${x.extra?esc(x.note):esc(x.r.nome)+(x.r.ospiti?' · '+esc(x.r.ospiti)+' ospiti':'')}</span><span class="opacity-60 text-sm">${x.t==='in'||x.t==='out'?esc(hours(x.r.appartamento,x.t)):x.t==='prep'&&x.same?'cambio in giornata':''}</span>${S.lav[x.k]?.fatto?'<span class="text-success text-sm">fatto</span>':''}</div>`).join('')}</div></div>`).join(''):'<div class="card bg-base-100"><div class="card-body p-5 opacity-70">Nessun impegno assegnato a te nel periodo.</div></div>';
+ $('days').innerHTML=ds.length?ds.map(d=>`<div class="card bg-base-100 ${d===T?'ring-2 ring-primary':''}"><div class="card-body p-4"><div class="font-bold">${esc(fd(pd(d)))} <span class="font-normal opacity-60">${esc(when(d))}</span></div>${by[d].map(x=>`<div class="flex flex-wrap items-center gap-2 py-1"><span class="badge ${col[x.t]}">${esc(x.a)}</span><b>${esc(x.r.appartamento)}</b><span>${x.extra?esc(x.note):esc(x.r.nome)+(x.r.ospiti?' · '+esc(x.r.ospiti)+' ospiti':'')}</span><span class="opacity-60 text-sm">${x.t==='in'||x.t==='out'?esc(hours(x.r.appartamento,x.t)):x.t==='prep'&&x.same?'cambio in giornata':''}</span>${S.lav[x.k]?.fatto?'<span class="text-success text-sm">FATTO</span>':''}</div>`).join('')}</div></div>`).join(''):'<div class="card bg-base-100"><div class="card-body p-5 opacity-70">Nessun impegno assegnato a te nel periodo.</div></div>';
  $('next').innerHTML='';
 }
 function renderOggi(){
@@ -309,7 +342,7 @@ function renderOggi(){
 
  const by={};tk.forEach(x=>(by[x.d]??=[]).push(x));
  const ds=Object.keys(by).sort();
- $('days').innerHTML=ds.length?ds.map(d=>`<div class="card bg-base-100 ${d===T?'ring-2 ring-accent':''}"><div class="card-body p-4"><div class="font-bold">${esc(fd(pd(d)))} <span class="font-normal opacity-60">${esc(when(d))}</span></div>${by[d].map(x=>`<div class="flex flex-wrap items-center gap-2 cursor-pointer rounded-lg hover:bg-base-200 py-1" data-r="${esc(x.r.id)}" tabindex="0" role="button"><span class="badge ${x.t==='in'?'badge-accent':'badge-primary'}">${x.t==='in'?'Check-in':'Check-out'}</span><b>${esc(x.r.appartamento)}</b><span>${esc(x.r.nome)} · ${esc(x.r.ospiti)} ospiti</span><span class="opacity-60 text-sm">${esc(hours(x.r.appartamento,x.t))}</span><span class="text-sm ${S.ass[x.k]?.operatore?'':'text-warning'}">· ${esc(S.ass[x.k]?.operatore||'da assegnare')}</span></div>`).join('')}</div></div>`).join(''):'<div class="card bg-base-100"><div class="card-body p-5 opacity-70">Nessun arrivo o partenza nel periodo.</div></div>';
+ $('days').innerHTML=ds.length?ds.map(d=>`<div class="card bg-base-100 ${d===T?'ring-2 ring-primary':''}"><div class="card-body p-4"><div class="font-bold">${esc(fd(pd(d)))} <span class="font-normal opacity-60">${esc(when(d))}</span></div>${by[d].map(x=>`<div class="flex flex-wrap items-center gap-2 cursor-pointer rounded-lg hover:bg-base-200 py-1" data-r="${esc(x.r.id)}" tabindex="0" role="button"><span class="badge badge-attivita">${x.t==='in'?'Check-in':'Check-out'}</span><b>${esc(x.r.appartamento)}</b><span>${esc(x.r.nome)} · ${esc(x.r.ospiti)} ospiti</span><span class="opacity-60 text-sm">${esc(hours(x.r.appartamento,x.t))}</span><span class="text-sm ${S.ass[x.k]?.operatore?'':'text-warning'}">· ${esc(S.ass[x.k]?.operatore||'da assegnare')}</span></div>`).join('')}</div></div>`).join(''):'<div class="card bg-base-100"><div class="card-body p-5 opacity-70">Nessun arrivo o partenza nel periodo.</div></div>';
  const nx=c.filter(r=>r.checkin>=T&&daysTo(r.checkin)<P).sort((a,b)=>a.checkin.localeCompare(b.checkin));
  $('next').innerHTML=nx.length?nx.map(r=>card(r)).join(''):'<div class="opacity-70">Nessun arrivo '+(P===Infinity?'in programma':'nel periodo scelto')+'.</div>';
 }
@@ -324,7 +357,7 @@ function card(r,full){
  ${isAdmin()?`<div class="flex flex-wrap gap-x-4 text-sm"><span>Totale <b>${esc(eur(r.totale))}</b></span>${r.commissione?`<span>Commissione ${esc(eur(r.commissione))}</span>`:''}<span>Netto <b>${esc(eur(r.netto))}</b></span>${r.acconto?`<span>Acconto ${esc(eur(r.acconto))}</span>`:''}</div>`:''}
  ${r.controlli?`<div class="alert alert-error py-2 text-sm">${esc(r.controlli)}</div>`:''}
  ${r.note?`<details class="text-sm"><summary class="cursor-pointer opacity-70 py-1">Note</summary><p class="mt-1">${esc(r.note)}</p></details>`:''}
- ${tel&&S.role!=='staff'?`<div class="card-actions items-center"><a class="btn btn-sm btn-primary" href="tel:${esc(telDial(r.telefono))}" aria-label="Chiama ${esc(r.telefono)}"><svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>Chiama</a><a class="btn btn-sm btn-success" href="https://wa.me/${esc(tel)}" target="_blank" rel="noopener">WhatsApp</a><a class="link link-primary text-sm font-semibold" href="tel:${esc(telDial(r.telefono))}">${esc(r.telefono)}</a></div>`:''}
+ ${tel&&S.role!=='staff'?`<div class="card-actions items-center"><a class="btn btn-sm btn-primary" href="tel:${esc(telDial(r.telefono))}" aria-label="Chiama ${esc(r.telefono)}"><svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>Chiama</a><a class="btn btn-sm btn-outline" href="https://wa.me/${esc(tel)}" target="_blank" rel="noopener">WhatsApp</a><a class="link link-primary text-sm font-semibold" href="tel:${esc(telDial(r.telefono))}">${esc(r.telefono)}</a></div>`:''}
  </div></div>`;
 }
 
@@ -335,7 +368,7 @@ function renderCal(){
  ds.forEach(d=>{const m=MO[d.getMonth()]+' '+d.getFullYear();if(m!==run){if(run)heads.push([run,span]);run=m;span=0}span++});heads.push([run,span]);
  const mh='<tr><td class="n"></td>'+heads.map(([m,s])=>`<th class="m" colspan="${s}">${esc(m)}</th>`).join('')+'</tr>';
  const dh='<tr><td class="n"></td>'+ds.map(d=>`<th class="${d.getDay()%6===0?'wk':''}">${DW[d.getDay()][0].toUpperCase()}<br>${d.getDate()}</th>`).join('')+'</tr>';
- const body=S.apts.map(ap=>'<tr><td class="n">'+esc(ap.name)+'</td>'+ds.map(d=>{const c=cell(ap,d);const px=extraTasks().some(x=>x.d===ymd(d)&&x.r.appartamento===ap.name)||(isStaff()&&tasks().some(x=>x.extra&&x.d===ymd(d)&&x.r.appartamento===ap.name));return `<td class="c ${c.cls}${ymd(d)===T?' t':''}${px?' px':''}" data-a="${esc(ap.name)}" data-d="${ymd(d)}" title="${esc(fd(d))}${px?' · Solo pulizia':''}"></td>`}).join('')+'</tr>').join('');
+ const body=S.apts.map(ap=>'<tr><td class="n">'+esc(ap.name)+'</td>'+ds.map(d=>{const c=cell(ap,d);const px=extraTasks().some(x=>x.d===ymd(d)&&x.r.appartamento===ap.name)||(isStaff()&&tasks().some(x=>x.extra&&x.d===ymd(d)&&x.r.appartamento===ap.name));return `<td class="c ${c.cls}${ymd(d)===T?' t':''}${px?' px':''}" data-a="${esc(ap.name)}" data-d="${ymd(d)}" title="${esc(fd(d))}${px?' · Solo pulizia':''}">${LET[c.cls]||''}</td>`}).join('')+'</tr>').join('');
  $('grid').innerHTML=S.apts.length?mh+dh+body:'<tr><td class="opacity-70">Nessun appartamento caricato.</td></tr>';
 }
 
@@ -367,16 +400,16 @@ function renderPlan(){
  const tk=PM==='prossimi'?tasks().filter(x=>x.d>=ymd(add(today,-3))&&daysTo(x.d)<P):tasks().filter(x=>meseDi(x.d)===PM);
  const by={};tk.forEach(x=>(by[x.d]??=[]).push(x));
  const ds=Object.keys(by).sort();
- const col={out:'badge-primary',lav:'badge-secondary',prep:'badge-info',in:'badge-accent',pul:'badge-warning'};
+ const col={out:'badge-attivita',lav:'badge-attivita',prep:'badge-attivita',in:'badge-attivita',pul:'badge-attivita'};
  $('plist').innerHTML=ds.length?ds.map(d=>`<div class="card bg-base-100"><div class="card-body p-4 gap-3"><div class="font-bold">${esc(fd(pd(d)))} <span class="font-normal opacity-60">${esc(when(d))}</span></div>${by[d].map(x=>{const l=S.lav[x.k]||{};return `<div class="flex flex-wrap items-center gap-2 border-t border-base-300 pt-2">
   <label class="flex items-center gap-2 cursor-pointer min-h-11"><input type="checkbox" class="checkbox checkbox-success" data-k="${esc(x.k)}" ${l.fatto?'checked':''} ${S.role==='supervisore'||chiuso(x.d)?'disabled':''} aria-label="Fatto"><span class="badge ${col[x.t]}">${esc(x.a)}</span></label>
   <b>${esc(x.r.appartamento)}</b>
   <span class="opacity-80">${x.extra?esc(x.note||'senza prenotazione'):x.t==='out'?esc(x.r.nome)+' parte':x.t==='in'?esc(x.r.nome)+' arriva'+(x.r.ospiti?', '+esc(x.r.ospiti)+' ospiti':''):'per '+esc(x.r.nome)+(x.r.ospiti?', '+esc(x.r.ospiti)+' ospiti':'')}</span>
   <span class="opacity-60 text-sm">${x.t==='prep'?(x.same?'cambio in giornata':''):x.t==='lav'?'':esc(hours(x.r.appartamento,x.t))}</span>
   <span class="text-sm ${S.ass[x.k]?.operatore?'':'text-warning'}">${esc(S.ass[x.k]?.operatore||'da assegnare')}</span>
-  ${isStaff()?'':x.extra?(canEdit()&&!chiuso(x.d)?`<select class="select select-xs" data-xop="${esc(x.k)}" aria-label="Operatore"><option value="">da assegnare</option>${opsList(S.ass[x.k]?.operatore).map(o=>`<option ${o===S.ass[x.k]?.operatore?'selected':''}>${esc(o)}</option>`).join('')}</select><button class="btn btn-xs btn-ghost text-error" data-xdel="${esc(x.k)}">Elimina</button>`:''):`<button class="btn btn-xs btn-ghost" data-r="${esc(x.r.id)}">Apri</button>`}
-  <label class="ml-auto flex items-center gap-1 text-sm">Ore <input type="number" min="0" step="0.25" class="input input-sm w-20" data-h="${esc(x.k)}" value="${esc(l.ore??'')}" ${S.role==='supervisore'||chiuso(x.d)||!l.fatto?'disabled':''} title="${l.fatto?'':'Spunta prima Fatto'}"></label>
-  ${l.operatore?`<span class="text-sm opacity-60 w-full">${l.fatto?'Fatto':'Aggiornato'} da ${esc(l.operatore)}</span>`:''}
+  ${isStaff()?'':x.extra?(canEdit()&&!chiuso(x.d)?`<select class="select select-xs" data-xop="${esc(x.k)}" aria-label="Operatore"><option value="">da assegnare</option>${opsList(S.ass[x.k]?.operatore).map(o=>`<option ${o===S.ass[x.k]?.operatore?'selected':''}>${esc(o)}</option>`).join('')}</select><button class="btn btn-xs btn-ghost" data-xdel="${esc(x.k)}">Elimina</button>`:''):`<button class="btn btn-xs btn-ghost" data-r="${esc(x.r.id)}">Apri</button>`}
+  <label class="ml-auto flex items-center gap-1 text-sm">Ore <input type="number" min="0" step="0.25" class="input input-sm w-20" data-h="${esc(x.k)}" value="${esc(l.ore??'')}" ${S.role==='supervisore'||chiuso(x.d)||!l.fatto?'disabled':''} title="${l.fatto?'':'Spunta prima FATTO'}"></label>
+  ${l.operatore?`<span class="text-sm opacity-60 w-full">${l.fatto?'FATTO':'Aggiornato'} da ${esc(l.operatore)}</span>`:''}
  </div>`}).join('')}</div></div>`).join(''):'<div class="card bg-base-100"><div class="card-body p-5 opacity-70">Nessuna attività in programma nel periodo scelto.</div></div>';
 }
 
@@ -428,8 +461,8 @@ function openDetail(id){
  if(isStaff())return;
  const r=S.req.find(x=>String(x.id)===String(id));if(!r)return;
  const tk=tasks().filter(x=>String(x.r.id)===String(id)).sort((a,b)=>({prep:0,in:1,out:2,lav:3})[a.t]-({prep:0,in:1,out:2,lav:3})[b.t]);
- const col={out:'badge-primary',lav:'badge-secondary',prep:'badge-info',in:'badge-accent',pul:'badge-warning'};
- $('dbody').innerHTML=card(r,true)+`<div class="card bg-base-100 mt-3"><div class="card-body p-4 gap-3"><h3 class="font-bold text-lg">Chi se ne occupa</h3>${tk.map(x=>{const a=S.ass[x.k]?.operatore||'';const l=S.lav[x.k]||{};return `<div class="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-2 items-center border-t border-base-300 pt-3"><div><span class="badge ${col[x.t]}">${esc(x.a)}</span><div class="text-sm mt-1">${esc(fd(pd(x.d)))} <span class="opacity-60">${x.t==='out'||x.t==='in'?esc(hours(x.r.appartamento,x.t)):x.t==='prep'&&x.same?'cambio in giornata':''}</span></div>${l.fatto?'<div class="text-sm text-success">Fatto'+(l.ore?' · '+esc(l.ore)+' h':'')+'</div>':''}${x.t==='prep'&&canAssign()?`<select class="select select-sm mt-2" data-tipo="${esc(x.k)}" aria-label="Tipo di lavoro">${(x.a==='Solo pulizia'?['Pulizia/Prep','Solo pulizia']:['Solo pulizia','Pulizia/Prep']).map(o=>`<option ${o===x.a?'selected':''}>${o}</option>`).join('')}</select>`:''}</div>${canAssign()?`<select class="select w-full" data-as="${esc(x.k)}" aria-label="Operatore per ${esc(x.a)}"><option value="">da assegnare</option>${[...new Set([...ops(),a].filter(Boolean))].sort((x,y)=>x.localeCompare(y,'it')).map(o=>`<option ${o===a?'selected':''}>${esc(o)}</option>`).join('')}</select>`:`<b>${esc(a||'da assegnare')}</b>`}</div>`}).join('')}<p id="asmsg" class="text-sm opacity-70"></p></div></div>`;
+ const col={out:'badge-attivita',lav:'badge-attivita',prep:'badge-attivita',in:'badge-attivita',pul:'badge-attivita'};
+ $('dbody').innerHTML=card(r,true)+`<div class="card bg-base-100 mt-3"><div class="card-body p-4 gap-3"><h3 class="font-bold text-lg">Chi se ne occupa</h3>${tk.map(x=>{const a=S.ass[x.k]?.operatore||'';const l=S.lav[x.k]||{};return `<div class="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-2 items-center border-t border-base-300 pt-3"><div><span class="badge ${col[x.t]}">${esc(x.a)}</span><div class="text-sm mt-1">${esc(fd(pd(x.d)))} <span class="opacity-60">${x.t==='out'||x.t==='in'?esc(hours(x.r.appartamento,x.t)):x.t==='prep'&&x.same?'cambio in giornata':''}</span></div>${l.fatto?'<div class="text-sm text-success">FATTO'+(l.ore?' · '+esc(l.ore)+' h':'')+'</div>':''}${x.t==='prep'&&canAssign()?`<select class="select select-sm mt-2" data-tipo="${esc(x.k)}" aria-label="Tipo di lavoro">${(x.a==='Solo pulizia'?['Pulizia/Prep','Solo pulizia']:['Solo pulizia','Pulizia/Prep']).map(o=>`<option ${o===x.a?'selected':''}>${o}</option>`).join('')}</select>`:''}</div>${canAssign()?`<select class="select w-full" data-as="${esc(x.k)}" aria-label="Operatore per ${esc(x.a)}"><option value="">da assegnare</option>${[...new Set([...ops(),a].filter(Boolean))].sort((x,y)=>x.localeCompare(y,'it')).map(o=>`<option ${o===a?'selected':''}>${esc(o)}</option>`).join('')}</select>`:`<b>${esc(a||'da assegnare')}</b>`}</div>`}).join('')}<p id="asmsg" class="text-sm opacity-70"></p></div></div>`;
  if(!$('dlg').open)$('dlg').showModal();
 }
 document.addEventListener('click',e=>{const t=e.target.closest('[data-r]');if(t&&(t.tagName==='BUTTON'||!e.target.closest('a,button,select,input,summary,label'))){openDetail(t.dataset.r)}});
@@ -497,7 +530,7 @@ $('mchiudi').onclick=()=>setMese(AM,'chiuso');
 $('mpagato').onclick=()=>setMese(AM,'pagato');
 $('mriapri').onclick=()=>setMese(AM,null);
 $('arap').addEventListener('change',e=>{const i=e.target.closest('[data-tar]');if(i)setTar(i.dataset.tar,i.value===''?null:Number(i.value))});
-function renderPer(){$('per').innerHTML=[7,14,30,Infinity].map(n=>`<button role="tab" class="tab ${P===n?'tab-active':'text-[#cfe6f7]'}" data-p="${n===Infinity?'tutte':n}" aria-selected="${P===n}">${n===Infinity?'Tutte':n+' giorni'}</button>`).join('')}
+function renderPer(){$('per').innerHTML=[7,14,30,Infinity].map(n=>`<button role="tab" class="tab ${P===n?'tab-active':'text-[#d1cfc3]'}" data-p="${n===Infinity?'tutte':n}" aria-selected="${P===n}">${n===Infinity?'Tutte':n+' giorni'}</button>`).join('')}
 function render(){renderPer();renderOggi();renderCal();renderReq();renderPlan();renderOps();renderAdmin()}
 
 /* ---------- navigazione ---------- */
@@ -597,8 +630,8 @@ if(!configured){
   const b=e.target.closest('[data-xdel]');if(!b)return;
   const k=b.dataset.xdel;
   // primo tocco: chiede conferma sul pulsante stesso; secondo tocco entro 6 secondi: elimina
-  if(!b.dataset.ok){b.dataset.ok='1';b.textContent='Confermi? Tocca di nuovo';b.classList.remove('btn-ghost');b.classList.add('btn-error');
-   setTimeout(()=>{if(b.isConnected){delete b.dataset.ok;b.textContent='Elimina';b.classList.remove('btn-error');b.classList.add('btn-ghost')}},6000);return}
+  if(!b.dataset.ok){b.dataset.ok='1';b.textContent='Confermi? Tocca di nuovo';b.classList.remove('btn-ghost');b.classList.add('btn-primary');
+   setTimeout(()=>{if(b.isConnected){delete b.dataset.ok;b.textContent='Elimina';b.classList.remove('btn-primary');b.classList.add('btn-ghost')}},6000);return}
   try{if(S.lav[k])await deleteDoc(doc(db,'lavori',k));await deleteDoc(doc(db,'assegnazioni',k))}catch(err){alertMsg(err)}
  });
  $('plist').addEventListener('change',e=>{
