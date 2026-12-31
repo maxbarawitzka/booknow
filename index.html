@@ -233,8 +233,10 @@ function fillGuests(){
   for(let i=1;i<=apt.guests;i++){const o=document.createElement("option");o.value=i;o.textContent=i;g.appendChild(o);}
   g.value=Math.min(cur,apt.guests);
 }
+// indice di oggi (ora italiana): i giorni prima non si possono scegliere, anche se i dati partono da prima
+const today=()=>Math.round((new Date(new Date().toLocaleDateString("sv-SE",{timeZone:"Europe/Rome"})+"T12:00:00")-new Date(D.start+"T12:00:00"))/864e5);
 // night i is bookable?
-const free=i=>i>=0&&i<D.days&&apt.avail[i]==="F";
+const free=i=>i>=Math.max(0,today())&&i<D.days&&apt.avail[i]==="F";
 function minFor(a,b){let m=1;const c=D.caps||{};for(let i=a;i<b;i++){const v=apt.min[D.seasons[i]];m=Math.max(m,c[i]?Math.min(v,c[i]):v);}return m;}
 function allFree(a,b){for(let i=a;i<b;i++)if(!free(i))return false;return true;}
 function monthStarts(){ // indexes of the 1st of each month in window
@@ -243,10 +245,11 @@ function monthStarts(){ // indexes of the 1st of each month in window
   return out;
 }
 function renderCal(){
-  const ms=monthStarts(),box=$("months");box.innerHTML="";
-  view=Math.max(0,Math.min(view,ms.length-1));
+  const ms=monthStarts(),box=$("months"),now=today();box.innerHTML="";
+  const v0=Math.max(0,ms.filter(i=>i<=now).length-1); // mese di oggi
+  view=Math.max(v0,Math.min(view,ms.length-1));
   const per=window.innerWidth<=720?1:2;
-  $("prev").disabled=view===0;$("next").disabled=view>=ms.length-per;
+  $("prev").disabled=view===v0;$("next").disabled=view>=ms.length-per;
   $("hint").textContent=sIn!==null&&sOut===null?T[L].hintOut:T[L].hintIn;
   const dows=L==="it"?["lu","ma","me","gi","ve","sa","do"]:["mo","tu","we","th","fr","sa","su"];
   for(let k=view;k<Math.min(view+per,ms.length);k++){
@@ -260,8 +263,8 @@ function renderCal(){
     for(let dd=1;dd<=dim;dd++){
       const el=document.createElement("button");el.className="day";
       const real=new Date(y,m,dd,12);const idx=Math.round((real-new Date(D.start+"T12:00:00"))/864e5);
-      el.innerHTML='<span class="n">'+dd+'</span><span class="p">'+(idx>=0&&idx<D.days&&apt?eur(apt.rates[D.seasons[idx]]):"")+'</span>';
-      if(idx<0){el.classList.add("past");el.disabled=true;}
+      el.innerHTML='<span class="n">'+dd+'</span><span class="p">'+(idx>=0&&idx>=now&&idx<D.days&&apt?eur(apt.rates[D.seasons[idx]]):"")+'</span>';
+      if(idx<0||idx<now){el.classList.add("past");el.disabled=true;}
       else if(idx>=D.days){el.classList.add("closed");el.disabled=true;}
       else{
         if(D.events[idx])el.classList.add("special"),el.title=D.events[idx];
