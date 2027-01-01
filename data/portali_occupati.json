@@ -37,7 +37,8 @@
     "2028-02-01",
     "2028-02-02",
     "2028-02-03",
-    "2028-02-04"
+    "2028-02-04",
+    "2028-02-05"
    ],
    "errori": [],
    "per_portale": {
@@ -83,7 +84,8 @@
       "2028-02-01",
       "2028-02-02",
       "2028-02-03",
-      "2028-02-04"
+      "2028-02-04",
+      "2028-02-05"
      ],
      "prenotate": []
     }
@@ -127,7 +129,8 @@
     "2028-02-01",
     "2028-02-02",
     "2028-02-03",
-    "2028-02-04"
+    "2028-02-04",
+    "2028-02-05"
    ],
    "errori": [],
    "per_portale": {
@@ -173,7 +176,8 @@
       "2028-02-01",
       "2028-02-02",
       "2028-02-03",
-      "2028-02-04"
+      "2028-02-04",
+      "2028-02-05"
      ],
      "prenotate": []
     }
@@ -193,7 +197,7 @@
    "prenotate": []
   }
  },
- "generato": "2026-12-31T23:38:20+00:00",
+ "generato": "2027-01-01T06:57:07+00:00",
  "nota": "Solo date. Nessun dato degli ospiti: il testo di SUMMARY e DESCRIPTION non viene mai scritto. La divisione 'prenotate'/'chiuse' viene dall'etichetta dell'evento e oggi non e' affidabile: Booking e Airbnb usano la stessa dicitura per notti vendute e notti chiuse dall'host. Per questo export_booknow.py tratta come occupate ENTRAMBE: ogni notte segnalata da un portale chiude anche la vendita diretta (decisione del 15/11/2026).",
  "orizzonte_giorni": 400
 }
