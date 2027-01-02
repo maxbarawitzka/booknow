@@ -428,7 +428,7 @@ function renderPlan(){
   <span class="opacity-60 text-sm">${x.t==='prep'?(x.same?'cambio in giornata':''):x.t==='lav'?'':esc(hours(x.r.appartamento,x.t))}</span>
   <span class="text-sm ${S.ass[x.k]?.operatore?'':'text-warning'}">${esc(S.ass[x.k]?.operatore||'da assegnare')}</span>
   ${isStaff()?'':x.extra?(canEdit()&&!chiuso(x.d)?`<select class="select select-xs" data-xop="${esc(x.k)}" aria-label="Operatore"><option value="">da assegnare</option>${opsList(S.ass[x.k]?.operatore).map(o=>`<option ${o===S.ass[x.k]?.operatore?'selected':''}>${esc(o)}</option>`).join('')}</select><button class="btn btn-xs btn-ghost" data-xdel="${esc(x.k)}">Elimina</button>`:''):`<button class="btn btn-xs btn-ghost" data-r="${esc(x.r.id)}">Apri</button>`}
-  <label class="ml-auto flex items-center gap-1 text-sm">Ore <input type="number" min="0" step="0.25" class="input input-sm w-20" data-h="${esc(x.k)}" value="${esc(l.ore??'')}" ${S.role==='supervisore'||chiuso(x.d)||!l.fatto?'disabled':''} title="${l.fatto?'':'Spunta prima FATTO'}"></label>
+  <label class="ml-auto flex items-center gap-1 text-sm">Ore <input type="number" min="0" step="0.25" class="input input-sm w-20" data-h="${esc(x.k)}" value="${esc(l.ore??'')}" ${S.role==='supervisore'||chiuso(x.d)||!l.fatto?'disabled':''} title="${l.fatto?'':'Spunta prima FATTO'}"><span class="hintf text-xs opacity-70" ${l.fatto||S.role==='supervisore'||chiuso(x.d)?'hidden':''}>spunta FATTO</span></label>
   ${l.operatore?`<span class="text-sm opacity-60 w-full">${l.fatto?'FATTO':'Aggiornato'} da ${esc(l.operatore)}</span>`:''}
  </div>`}).join('')}</div></div>`).join(''):'<div class="card bg-base-100"><div class="card-body p-5 opacity-70">Nessuna attività in programma nel periodo scelto.</div></div>';
 }
@@ -628,7 +628,7 @@ if(!configured){
   await setDoc(doc(db,'lavori',k),{data:x.d,appartamento:x.r.appartamento,attivita:x.a,prenotazione:x.r.id,fatto:!!cur.fatto,ore:cur.ore??null,...patch,operatore:isStaff()?S.myOp:(S.ass[k]?.operatore||S.myOp||S.user.displayName||S.user.email),email:S.user.email.toLowerCase(),aggiornato:serverTimestamp()});
  };
  $('plist').addEventListener('change',e=>{
-  const c=e.target.closest('[data-k]');if(c){const h=c.closest('.flex.flex-wrap')?.querySelector('[data-h]');if(h){h.disabled=!c.checked;if(!c.checked)h.value=''}lavSave(c.dataset.k,c.checked?{fatto:true}:{fatto:false,ore:null}).catch(err=>alertMsg(err));if(c.checked&&h)h.focus()}
+  const c=e.target.closest('[data-k]');if(c){const h=c.closest('.flex.flex-wrap')?.querySelector('[data-h]');if(h){h.disabled=!c.checked;if(!c.checked)h.value='';const t=h.parentElement.querySelector('.hintf');if(t)t.hidden=c.checked}lavSave(c.dataset.k,c.checked?{fatto:true}:{fatto:false,ore:null}).catch(err=>alertMsg(err));if(c.checked&&h)h.focus()}
   const h=e.target.closest('[data-h]');if(h)lavSave(h.dataset.h,{ore:h.value===''?null:Number(h.value)}).catch(err=>alertMsg(err));
  });
  setMese=async(m,stato)=>{
