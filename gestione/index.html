@@ -59,6 +59,9 @@ section[hidden],[hidden]{display:none!important}
 .dr{background:var(--dir)!important;color:var(--su-dir);border-color:transparent!important}
 .w{border:2px dashed var(--campo)!important}
 .c.t{outline:3px solid var(--campo);outline-offset:0}
+.grid-cal.mese{width:100%;max-width:560px;border-spacing:4px;border-collapse:separate}
+.grid-cal.mese td.c{height:56px;vertical-align:top;position:relative;padding-top:18px}
+.grid-cal.mese .dn{position:absolute;top:3px;left:6px;font-size:12px;font-weight:600;opacity:.75}
 /* etichette: stato a pillola, canale squadrato, attività neutra */
 .badge{border-radius:999px;font-weight:600;height:auto;padding-block:2px}
 .badge.can{border-radius:4px;border:0}
@@ -131,6 +134,7 @@ td.px{background-image:radial-gradient(circle at 50% 50%,var(--color-base-conten
  </section>
 
  <section id="v-calendario" hidden>
+  <div role="tablist" class="tabs tabs-box mb-3 flex-wrap" id="capp"></div>
   <div class="flex gap-2 flex-wrap mb-3">
    <button id="prev" class="btn" aria-label="Periodo precedente">‹ Prima</button>
    <button id="now" class="btn btn-primary">Oggi</button>
@@ -272,7 +276,7 @@ const nomeMese=m=>{const[y,mm]=m.split('-').map(Number);return MO[mm-1].charAt(0
 const chiuso=d=>!!S.mesi[meseDi(d)];
 const isStaff=()=>S.role==='staff';
 const sigla=r=>'ID'+String(r.id).padStart(2,'0')+' '+String(r.nome||'').trim().split(/\s+/).slice(0,2).map(w=>w.slice(0,3)).map(w=>w.charAt(0).toUpperCase()+w.slice(1).toLowerCase()).join('');
-let off=0,filt='attive',unsubs=[];
+let off=0,filt='attive',unsubs=[],CA='';
 const isAdmin=()=>S.role==='admin'||S.role==='supervisore';
 const canEdit=()=>S.role==='admin';
 const canAssign=canEdit;let saveAss=null,saveTipo=null;
@@ -361,14 +365,30 @@ function card(r,full){
  </div></div>`;
 }
 
+function calApts(){return [...S.apts.map(a=>a.name),...APP_EXTRA.filter(n=>!S.apts.some(a=>a.name===n))]}
+function apByName(n){return S.apts.find(a=>a.name===n)||{name:n}}
+function calTd(ap,d,num){const c=cell(ap,d);const px=extraTasks().some(x=>x.d===ymd(d)&&x.r.appartamento===ap.name)||(isStaff()&&tasks().some(x=>x.extra&&x.d===ymd(d)&&x.r.appartamento===ap.name));return `<td class="c ${c.cls}${ymd(d)===T?' t':''}${px?' px':''}" data-a="${esc(ap.name)}" data-d="${ymd(d)}" title="${esc(fd(d))}${px?' · Solo pulizia':''}">${num?`<span class="dn">${d.getDate()}</span>`:''}${LET[c.cls]||''}</td>`}
 function renderCal(){
+ const names=calApts();if(CA&&!names.includes(CA))CA='';
+ $('capp').innerHTML=[['','Tutti'],...names.map(n=>[n,n])].map(([k,l])=>`<button role="tab" class="tab ${CA===k?'tab-active':''}" data-ca="${esc(k)}" aria-selected="${CA===k}">${esc(l)}</button>`).join('');
+ $('prev').textContent=CA?'‹ Mese prima':'‹ Prima';$('nxt').textContent=CA?'Mese dopo ›':'Dopo ›';
+ if(CA){
+  const ap=apByName(CA),m0=new Date(today.getFullYear(),today.getMonth()+off,1),dim=new Date(m0.getFullYear(),m0.getMonth()+1,0).getDate();
+  const lead=(m0.getDay()+6)%7;let cells=[...Array(lead)].map(()=>'<td></td>');
+  for(let i=1;i<=dim;i++)cells.push(calTd(ap,new Date(m0.getFullYear(),m0.getMonth(),i),true));
+  while(cells.length%7)cells.push('<td></td>');
+  const rows=[];for(let i=0;i<cells.length;i+=7)rows.push('<tr>'+cells.slice(i,i+7).join('')+'</tr>');
+  const hd='<tr><th class="m" colspan="7">'+esc(MO[m0.getMonth()]+' '+m0.getFullYear())+' · '+esc(CA)+'</th></tr><tr>'+['L','M','M','G','V','S','D'].map((x,i)=>`<th class="${i>4?'wk':''}">${x}</th>`).join('')+'</tr>';
+  $('grid').className='grid-cal mese';$('grid').innerHTML=hd+rows.join('');return;
+ }
+ $('grid').className='grid-cal';
  const start=add(today,off*28-3),n=42;
  const ds=[...Array(n)].map((_,i)=>add(start,i));
  const heads=[];let run=null,span=0;
  ds.forEach(d=>{const m=MO[d.getMonth()]+' '+d.getFullYear();if(m!==run){if(run)heads.push([run,span]);run=m;span=0}span++});heads.push([run,span]);
  const mh='<tr><td class="n"></td>'+heads.map(([m,s])=>`<th class="m" colspan="${s}">${esc(m)}</th>`).join('')+'</tr>';
  const dh='<tr><td class="n"></td>'+ds.map(d=>`<th class="${d.getDay()%6===0?'wk':''}">${DW[d.getDay()][0].toUpperCase()}<br>${d.getDate()}</th>`).join('')+'</tr>';
- const body=S.apts.map(ap=>'<tr><td class="n">'+esc(ap.name)+'</td>'+ds.map(d=>{const c=cell(ap,d);const px=extraTasks().some(x=>x.d===ymd(d)&&x.r.appartamento===ap.name)||(isStaff()&&tasks().some(x=>x.extra&&x.d===ymd(d)&&x.r.appartamento===ap.name));return `<td class="c ${c.cls}${ymd(d)===T?' t':''}${px?' px':''}" data-a="${esc(ap.name)}" data-d="${ymd(d)}" title="${esc(fd(d))}${px?' · Solo pulizia':''}">${LET[c.cls]||''}</td>`}).join('')+'</tr>').join('');
+ const body=S.apts.map(ap=>'<tr><td class="n">'+esc(ap.name)+'</td>'+ds.map(d=>calTd(ap,d)).join('')+'</tr>').join('');
  $('grid').innerHTML=S.apts.length?mh+dh+body:'<tr><td class="opacity-70">Nessun appartamento caricato.</td></tr>';
 }
 
@@ -549,15 +569,16 @@ function route(){
 $('nav').onclick=e=>{const b=e.target.closest('button');if(b){location.hash=b.dataset.v;scrollTo(0,0)}};
 addEventListener('hashchange',route);
 $('per').onclick=e=>{const b=e.target.closest('[data-p]');if(b){P=b.dataset.p==='tutte'?Infinity:+b.dataset.p;try{localStorage.setItem('lm-periodo',b.dataset.p)}catch(x){}render()}};
+$('capp').onclick=e=>{const b=e.target.closest('[data-ca]');if(b){CA=b.dataset.ca;off=0;$('cinfo').innerHTML='';renderCal()}};
 $('prev').onclick=()=>{off--;renderCal()};
 $('nxt').onclick=()=>{off++;renderCal()};
 $('now').onclick=()=>{off=0;renderCal()};
 $('filt').onclick=e=>{const b=e.target.closest('button');if(b){filt=b.dataset.f;renderReq()}};
 $('grid').addEventListener('click',e=>{
  const td=e.target.closest('td.c');if(!td)return;
- const ap=S.apts.find(a=>a.name===td.dataset.a);const d=pd(td.dataset.d);const c=cell(ap,d);
+ const ap=apByName(td.dataset.a);const d=pd(td.dataset.d);const c=cell(ap,d);const pul=extraTasks().concat(tasks()).filter(x=>x.d===td.dataset.d&&x.r.appartamento===ap.name&&(x.extra||x.t==='pul')).length;
  if(c.r){$('cinfo').innerHTML='';openDetail(c.r.id);return}
- $('cinfo').innerHTML=`<div class="card bg-base-100"><div class="card-body p-4"><b>${esc(ap.name)} · ${esc(fd(d))}</b><span class="opacity-80">${c.cls==='C'?'Chiuso':c.cls==='O'?'Occupato su un portale ma non presente nel planner: da verificare in extranet.':'Libero'}</span></div></div>`;
+ $('cinfo').innerHTML=`<div class="card bg-base-100"><div class="card-body p-4"><b>${esc(ap.name)} · ${esc(fd(d))}</b><span class="opacity-80">${c.cls==='C'?'Chiuso':c.cls==='O'?'Occupato su un portale ma non presente nel planner: da verificare in extranet.':ap.start===undefined?'Non gestito nel planner: qui compaiono solo le Solo pulizia.':'Libero'}${pul?' · Solo pulizia in programma':''}</span></div></div>`;
 });
 
 /* ---------- Firebase ---------- */
